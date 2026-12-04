@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fbf7ef;
+  --ink: #1f1a17;
+  --muted: #6b625a;
+  --line: #e7dfd2;
+  --brand: #9f1239; /* halkhata red */
+  --brand-ink: #ffffff;
+  --credit: #be123c; /* বাকি */
+  --payment: #047857; /* জমা */
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-credit: var(--credit);
+  --color-payment: var(--payment);
+  --font-sans: var(--font-bn), "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* Visible keyboard focus everywhere (accessibility) */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(159, 18, 57, 0.45); }
+  100% { box-shadow: 0 0 0 22px rgba(159, 18, 57, 0); }
+}
+.listening {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-white shadow-sm;
+}
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-white hover:bg-rose-900;
+}
+@utility btn-outline {
+  @apply btn border border-line bg-white text-ink hover:bg-stone-50;
+}
+@utility input {
+  @apply min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 text-lg text-ink placeholder:text-stone-400 focus:border-brand;
+}
+@utility label {
+  @apply mb-1 block text-base font-medium text-ink;
+}

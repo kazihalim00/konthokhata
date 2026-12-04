@@ -1,0 +1,59 @@
+import { pgTable, uuid, text, integer, timestamp, boolean, index, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const shops = pgTable("shops", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  ownerName: text("owner_name").notNull(),
+  phone: text("phone").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  bkashNumber: text("bkash_number"),
+  isDemo: boolean("is_demo").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customers = pgTable(
+  "customers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    note: text("note"),
+    shareToken: text("share_token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("customers_shop_idx").on(t.shopId)],
+);
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+    customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["credit", "payment"] }).notNull(),
+    amount: integer("amount").notNull(),
+    note: text("note"),
+    source: text("source", { enum: ["manual", "voice"] }).notNull().default("manual"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("txn_shop_idx").on(t.shopId, t.createdAt),
+    index("txn_customer_idx").on(t.customerId, t.createdAt),
+    check("amount_positive", sql`${t.amount} > 0`),
+  ],
+);
+
+export const reminders = pgTable("reminders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  shopId: uuid("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  channel: text("channel", { enum: ["whatsapp", "sms"] }).notNull(),
+  amount: integer("amount").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Shop = typeof shops.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
+export type Transaction = typeof transactions.$inferSelect;

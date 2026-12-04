@@ -1,0 +1,109 @@
+# বলোখাতা (BoloKhata)
+
+**মুখে বলুন, খাতায় লিখুন।** A voice-first digital *halkhata* (due ledger) for Bangladesh's small shops.
+
+> TechArenaX Vibe Coding Challenge S01 · Theme 3: **Power Everyday Business**
+> Categories: **Small Business & Entrepreneurship** + **Personal Finance & Smart Commerce**
+
+| | |
+|---|---|
+| 🌐 Live app | _added at deploy_ |
+| 🔑 Demo login | `01700000000` / `demo1234`, or press **"ডেমো দেখুন"** on the home page (no typing needed) |
+| 🎬 Demo video | _added at submission_ |
+
+---
+
+## The problem
+
+Millions of grocery shops, pharmacies and tea stalls in Bangladesh run on *baki* (credit). The paper khata gets lost or wet, totals do not add up, and during rush hour there is no time to write. Asking a regular customer for money feels awkward, so cash stays stuck and the shop's working capital shrinks. Many shopkeepers are not comfortable typing, especially in English.
+
+## The solution
+
+BoloKhata lets the shopkeeper **speak in Bangla** and turns it into a ledger entry:
+
+> 🎙️ "করিম ভাই ৫০০ টাকা বাকি নিল" → **Karim Mia · Credit · ৳500**
+> 🎙️ "রহিমা আপা দেড় হাজার টাকা জমা দিল" → **Rahima Begum · Payment · ৳1,500**
+
+Then it helps the shop **get the money back**:
+
+| Feature | What it does |
+|---|---|
+| 🎙️ Bangla voice entry | Understands names with honorifics (ভাই, আপা, চাচা), possessives (জামালের), Bangla digits, number **words** (পাঁচশো, দেড় হাজার, আড়াইশো), Banglish ("jamal 300 baki") and intent (বাকি / জমা / শোধ / বিকাশে দিল). Fuzzy-matches existing customers. Always shows a confirmation card before saving. Works with typing too. |
+| 🛡️ Explainable credit-risk score | For each customer: ভরসা স্কোর (0–100), the reasons in plain Bangla ("৯০ দিনের পুরনো বাকি এখনো শোধ হয়নি", "সাধারণত ৫ দিনের মধ্যে শোধ করেন") and a **suggested credit limit**. FIFO repayment analysis, no black box. |
+| 💬 One-tap WhatsApp / SMS reminder | Polite (or firm, for long-overdue) Bangla message with the amount, the shop's bKash number and a statement link. Logged so you know when you last reminded. |
+| 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
+| 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
+| 📋 Dashboard | Total receivable, today's and this month's credit vs collection, "who to follow up today" list sorted by risk. |
+| 📱 Installable PWA | Add to home screen, opens on weak networks (service worker + offline page). |
+
+### Accessibility & UX choices
+- Bangla-first interface, Hind Siliguri font, 17px base size, 48px touch targets.
+- Risk levels use **colour + shape + text** (● নিরাপদ, ▲ সতর্ক থাকুন, ■ ঝুঁকিপূর্ণ), so they work without colour vision.
+- Semantic HTML, labelled form controls, `aria-live` status messages, skip link, visible focus ring, `prefers-reduced-motion` respected.
+- No browser `confirm()` dialogs: destructive actions use an inline two-step button.
+- Times are shown the Bangladeshi way ("সকাল ৯:০৫"), money with Bangla digits and lakh grouping (৳১২,৩৪,৫৬৭), all computed in Asia/Dhaka time even though the server runs in UTC.
+- Keyboard shortcut **v** opens voice entry on desktop.
+
+## Tech stack
+
+- **Next.js 16** (App Router, Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4
+- **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
+- Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
+- Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text and text-to-speech; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
+- Tests: **Vitest** (parser, numbers, risk score, summary, phone, reminders)
+- Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
+
+## Architecture
+
+```
+src/
+  app/
+    page.tsx                 landing + one-click demo
+    login/, signup/          auth pages
+    app/                     logged-in app (dashboard, customers, summary, settings)
+    k/[token]/               public customer statement
+    actions/                 server actions (auth, ledger) – every action re-checks the session
+    api/cron/reset-demo/     nightly demo reset (Bearer CRON_SECRET)
+  components/                UI (voice entry, reminder actions, lists, forms)
+  db/                        Drizzle schema, client, demo seed
+  lib/
+    bangla.ts                Bangla digits, number words, taka formatting
+    parser.ts                voice/text → {name, amount, type, note} + fuzzy customer match
+    risk.ts                  explainable credit-risk score
+    summary.ts               monthly Bangla summary
+    reminder.ts, phone.ts    WhatsApp/SMS links, BD phone normalisation
+    time.ts                  Asia/Dhaka calendar helpers
+tests/                       Vitest unit tests
+```
+
+Data model: `shops` → `customers` → `transactions` (credit | payment, integer taka, source manual | voice), plus `reminders`. Every query is scoped by `shop_id`.
+
+## Run locally
+
+```bash
+cp .env.example .env.local        # set DATABASE_URL and SESSION_SECRET
+npm install
+npm run db:migrate                # create tables
+npm run db:seed                   # demo shop: 01700000000 / demo1234
+npm run dev                       # http://localhost:3000
+npm test                          # unit tests
+```
+
+Voice input needs Chrome/Edge (desktop or Android). Other browsers fall back to typing, and the example buttons work everywhere.
+
+## Deploy (Vercel)
+
+1. Import the repo in Vercel.
+2. Add a Postgres database (Vercel Marketplace → Neon) so `DATABASE_URL` is set.
+3. Add env vars `SESSION_SECRET` (random 32+ chars) and `CRON_SECRET`.
+4. Build command `npm run vercel-build` (runs migrations, then builds).
+5. Seed once: `DATABASE_URL=… npm run db:seed`.
+
+## Honest status: what is not finished
+
+- **Voice recognition depends on the browser.** It uses Google's speech service inside Chrome/Edge; Firefox and some iPhone browsers have no Bangla speech input, so users type instead. Accuracy drops in very noisy shops.
+- **The parser is rule-based.** It handles common shop phrases (tested), but unusual sentences may need correction on the confirmation card. Multiple entries in one sentence are not supported yet.
+- **Reminders open WhatsApp/SMS on the shopkeeper's phone**; they are not sent automatically by a server (no paid SMS gateway yet).
+- **bKash is shown as a "Send Money" number**, not an integrated payment link (the bKash merchant API needs a business account).
+- **Offline mode caches pages you have opened**, but new entries need internet. An offline write queue is planned.
+- No password reset flow yet, and one login per shop (no staff accounts).
