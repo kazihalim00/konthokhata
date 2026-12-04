@@ -11,7 +11,7 @@ export function toAsciiDigits(input: string): string {
 }
 
 /** Format taka amount in Bangla with Indian/Bangladeshi digit grouping: ৳১২,৩৪৫ */
-export function formatTaka(amount: number, opts: { sign?: boolean } = {}): string {
+export function formatTaka(amount: number, opts: { sign?: boolean; lang?: "bn" | "en" } = {}): string {
   const abs = Math.abs(Math.round(amount));
   const s = String(abs);
   let grouped: string;
@@ -22,7 +22,7 @@ export function formatTaka(amount: number, opts: { sign?: boolean } = {}): strin
     grouped = `${rest},${last3}`;
   }
   const sign = opts.sign && amount < 0 ? "-" : "";
-  return `${sign}৳${toBanglaDigits(grouped)}`;
+  return `${sign}৳${opts.lang === "en" ? grouped : toBanglaDigits(grouped)}`;
 }
 
 // Units 0..99 in Bangla words (common spoken forms + variants).
@@ -155,11 +155,17 @@ export function parseBanglaNumber(text: string): number | null {
   return spans[0].value;
 }
 
-export function relativeDaysBn(days: number): string {
+export function relativeDaysBn(days: number, lang: "bn" | "en" = "bn"): string {
+  const months = Math.floor(days / 30);
+  if (lang === "en") {
+    if (days <= 0) return "today";
+    if (days === 1) return "yesterday";
+    if (days < 30) return `${days} days ago`;
+    return months === 1 ? "1 month ago" : `${months} months ago`;
+  }
   if (days <= 0) return "আজ";
   if (days === 1) return "গতকাল";
   if (days < 30) return `${toBanglaDigits(days)} দিন আগে`;
-  const months = Math.floor(days / 30);
   return `${toBanglaDigits(months)} মাস আগে`;
 }
 
@@ -168,4 +174,5 @@ export function formatDateBn(d: Date): string {
   return `${toBanglaDigits(d.getDate())} ${months[d.getMonth()]} ${toBanglaDigits(d.getFullYear())}`;
 }
 
+export const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];

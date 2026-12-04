@@ -9,8 +9,9 @@ export interface Installment {
   due: Date;
 }
 
-const STEP_DAYS: Record<Frequency, number> = { weekly: 7, biweekly: 14, monthly: 30 };
+const STEP_DAYS: Record<Frequency, number> = { weekly: 7, biweekly: 15, monthly: 30 };
 export const FREQUENCY_BN: Record<Frequency, string> = { weekly: "প্রতি সপ্তাহে", biweekly: "১৫ দিন পরপর", monthly: "প্রতি মাসে" };
+export const FREQUENCY_EN: Record<Frequency, string> = { weekly: "Weekly", biweekly: "Every 15 days", monthly: "Monthly" };
 
 /**
  * Split a due into easy installments. Amounts are rounded to ৳10 (shopkeepers

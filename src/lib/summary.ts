@@ -1,5 +1,5 @@
 // Monthly Bangla business summary ("মাসের হিসাব") – generated from data, readable aloud.
-import { formatTaka, toBanglaDigits, MONTHS_BN } from "./bangla";
+import { formatTaka as fmtTaka, toBanglaDigits, MONTHS_BN, MONTHS_EN } from "./bangla";
 import { dhakaParts, sameDhakaMonth } from "./time";
 
 export interface SummaryTxn {
@@ -31,7 +31,11 @@ export function buildMonthlySummary(
   year: number,
   month: number, // 0-based
   asOfDay?: number, // when the month is still running: compare with the same days of last month
+  lang: "bn" | "en" = "bn",
 ): MonthlySummary {
+  const R = (bn: string, en: string) => (lang === "en" ? en : bn);
+  const N = (v: number) => (lang === "en" ? String(v) : toBanglaDigits(v));
+  const formatTaka = (v: number) => fmtTaka(v, { lang });
   const inMonth = sameDhakaMonth;
   const prevY = month === 0 ? year - 1 : year;
   const prevM = month === 0 ? 11 : month - 1;
@@ -56,36 +60,37 @@ export function buildMonthlySummary(
   const dailyCollected = new Array(daysInMonth).fill(0);
   cur.filter((t) => t.type === "payment").forEach((t) => (dailyCollected[dhakaParts(t.createdAt).day - 1] += t.amount));
 
-  const monthLabel = `${MONTHS_BN[month]} ${toBanglaDigits(year)}`;
+  const monthLabel = lang === "en" ? `${MONTHS_EN[month]} ${year}` : `${MONTHS_BN[month]} ${toBanglaDigits(year)}`;
   const lines: string[] = [];
   const tips: string[] = [];
 
   if (cur.length === 0) {
-    lines.push(`${monthLabel} মাসে এখনো কোনো লেনদেন লেখা হয়নি।`);
+    lines.push(R(`${monthLabel} মাসে এখনো কোনো লেনদেন লেখা হয়নি।`, `No transactions recorded in ${monthLabel} yet.`));
   } else {
-    lines.push(`${monthLabel} মাসে আপনি মোট ${formatTaka(creditGiven)} বাকি দিয়েছেন এবং ${formatTaka(collected)} আদায় করেছেন।`);
+    lines.push(R(`${monthLabel} মাসে আপনি মোট ${formatTaka(creditGiven)} বাকি দিয়েছেন এবং ${formatTaka(collected)} আদায় করেছেন।`, `In ${monthLabel} you gave ${formatTaka(creditGiven)} on credit and collected ${formatTaka(collected)}.`));
     if (collectionRate !== null) {
       const pct = Math.round(collectionRate * 100);
-      if (pct > 100) lines.push("এই মাসে নতুন বাকির চেয়ে আদায় বেশি হয়েছে, তাই পুরনো বাকিও কমছে।");
-      else lines.push(`অর্থাৎ যত বাকি দিয়েছেন, তার ${toBanglaDigits(pct)}% ফেরত এসেছে।`);
-      if (pct < 60) tips.push("আদায় কম হচ্ছে। যাদের বাকি পুরনো, তাদের আজই WhatsApp রিমাইন্ডার পাঠান।");
-      else if (pct >= 90) tips.push("দারুণ! বাকি আদায় খুব ভালো চলছে।");
+      if (pct > 100) lines.push(R("এই মাসে নতুন বাকির চেয়ে আদায় বেশি হয়েছে, তাই পুরনো বাকিও কমছে।", "You collected more than you lent this month, so old dues are going down too."));
+      else lines.push(R(`অর্থাৎ যত বাকি দিয়েছেন, তার ${N(pct)}% ফেরত এসেছে।`, `That means ${pct}% of the credit came back.`));
+      if (pct < 60) tips.push(R("আদায় কম হচ্ছে। যাদের বাকি পুরনো, তাদের আজই WhatsApp রিমাইন্ডার পাঠান।", "Collection is low. Send a WhatsApp reminder today to customers with old dues."));
+      else if (pct >= 90) tips.push(R("দারুণ! বাকি আদায় খুব ভালো চলছে।", "Great! Collection is going very well."));
     }
     if (prevCollected > 0) {
       const diff = collected - prevCollected;
       const pct = Math.round((Math.abs(diff) / prevCollected) * 100);
-      const period = asOfDay ? `গত মাসের প্রথম ${toBanglaDigits(asOfDay)} দিনের` : "গত মাসের";
-      if (diff >= 0) lines.push(`${period} চেয়ে আদায় ${toBanglaDigits(pct)}% বেশি।`);
-      else lines.push(`${period} চেয়ে আদায় ${toBanglaDigits(pct)}% কম।`);
+      const period = asOfDay ? `গত মাসের প্রথম ${N(asOfDay)} দিনের` : "গত মাসের";
+      const periodEn = asOfDay ? `the first ${asOfDay} days of last month` : "last month";
+      if (diff >= 0) lines.push(R(`${period} চেয়ে আদায় ${N(pct)}% বেশি।`, `Collection is ${pct}% higher than ${periodEn}.`));
+      else lines.push(R(`${period} চেয়ে আদায় ${N(pct)}% কম।`, `Collection is ${pct}% lower than ${periodEn}.`));
     }
-    lines.push(`এই মাসে ${toBanglaDigits(activeCustomers)} জন কাস্টমারের সাথে লেনদেন হয়েছে।`);
-    if (topPayerEntry) lines.push(`সবচেয়ে বেশি জমা দিয়েছেন ${topPayerEntry[0]}, ${formatTaka(topPayerEntry[1])}।`);
+    lines.push(R(`এই মাসে ${N(activeCustomers)} জন কাস্টমারের সাথে লেনদেন হয়েছে।`, `You traded with ${activeCustomers} customers this month.`));
+    if (topPayerEntry) lines.push(R(`সবচেয়ে বেশি জমা দিয়েছেন ${topPayerEntry[0]}, ${formatTaka(topPayerEntry[1])}।`, `Top payer: ${topPayerEntry[0]}, ${formatTaka(topPayerEntry[1])}.`));
   }
-  lines.push(`সব মিলিয়ে বাজারে এখন আপনার পাওনা ${formatTaka(totalOutstanding)}।`);
+  lines.push(R(`সব মিলিয়ে বাজারে এখন আপনার পাওনা ${formatTaka(totalOutstanding)}।`, `In total, customers now owe you ${formatTaka(totalOutstanding)}.`));
   if (topDebtorEntry && topDebtorEntry.balance > 0) {
-    lines.push(`সবচেয়ে বেশি বাকি ${topDebtorEntry.name}-এর কাছে, ${formatTaka(topDebtorEntry.balance)}।`);
+    lines.push(R(`সবচেয়ে বেশি বাকি ${topDebtorEntry.name}-এর কাছে, ${formatTaka(topDebtorEntry.balance)}।`, `${topDebtorEntry.name} owes the most: ${formatTaka(topDebtorEntry.balance)}.`));
     if (totalOutstanding > 0 && topDebtorEntry.balance / totalOutstanding > 0.3)
-      tips.push(`মোট পাওনার বড় অংশ একজনের কাছে আটকে আছে। ${topDebtorEntry.name}-এর সাথে কিস্তিতে শোধের কথা বলুন।`);
+      tips.push(R(`মোট পাওনার বড় অংশ একজনের কাছে আটকে আছে। ${topDebtorEntry.name}-এর সাথে কিস্তিতে শোধের কথা বলুন।`, `A big share of your dues is stuck with one person. Offer ${topDebtorEntry.name} an installment plan.`));
   }
 
   return {
@@ -106,5 +111,5 @@ export function buildMonthlySummary(
 
 /** Text-to-speech friendly version (Bangla TTS reads "৳" poorly, so use "টাকা"). */
 export function speakable(lines: string[]): string {
-  return lines.join(" ").replace(/৳([০-৯,]+)/g, "$1 টাকা");
+  return lines.join(" ").replace(/৳([০-৯,]+)/g, "$1 টাকা").replace(/৳([0-9,]+)/g, "$1 taka");
 }

@@ -30,11 +30,20 @@ export const RISK_LABEL_BN: Record<RiskLevel, string> = {
   new: "নতুন কাস্টমার",
 };
 
+export const RISK_LABEL_EN: Record<RiskLevel, string> = {
+  safe: "Safe",
+  watch: "Watch",
+  risky: "Risky",
+  new: "New customer",
+};
+
 export function computeBalance(txns: Txn[]): number {
   return txns.reduce((s, t) => s + (t.type === "credit" ? t.amount : -t.amount), 0);
 }
 
-export function assessRisk(txns: Txn[], now: Date = new Date()): RiskResult {
+export function assessRisk(txns: Txn[], now: Date = new Date(), lang: "bn" | "en" = "bn"): RiskResult {
+  const R = (bn: string, en: string) => (lang === "en" ? en : bn);
+  const N = (v: number) => (lang === "en" ? String(v) : toBanglaDigits(v));
   const sorted = [...txns].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   const balance = computeBalance(sorted);
 
@@ -79,32 +88,32 @@ export function assessRisk(txns: Txn[], now: Date = new Date()): RiskResult {
       avgRepayDays,
       daysSinceLastPayment,
       suggestedLimit: 500,
-      reasons: ["লেনদেনের ইতিহাস এখনো কম, তাই ছোট অংকে শুরু করুন"],
+      reasons: [R("লেনদেনের ইতিহাস এখনো কম, তাই ছোট অংকে শুরু করুন", "Not much history yet, so start with small amounts")],
     };
   }
 
   let score = 100;
-  if (balance <= 0) reasons.push("এখন কোনো বাকি নেই");
+  if (balance <= 0) reasons.push(R("এখন কোনো বাকি নেই", "No dues right now"));
 
   if (oldestUnpaidDays > 90) {
     score -= 45;
-    reasons.push(`${toBanglaDigits(oldestUnpaidDays)} দিনের পুরনো বাকি এখনো শোধ হয়নি`);
+    reasons.push(R(`${N(oldestUnpaidDays)} দিনের পুরনো বাকি এখনো শোধ হয়নি`, `A due from ${oldestUnpaidDays} days ago is still unpaid`));
   } else if (oldestUnpaidDays > 60) {
     score -= 30;
-    reasons.push(`${toBanglaDigits(oldestUnpaidDays)} দিনের পুরনো বাকি আছে`);
+    reasons.push(R(`${N(oldestUnpaidDays)} দিনের পুরনো বাকি আছে`, `Has a due from ${oldestUnpaidDays} days ago`));
   } else if (oldestUnpaidDays > 30) {
     score -= 15;
-    reasons.push(`এক মাসের বেশি পুরনো বাকি আছে`);
+    reasons.push(R("এক মাসের বেশি পুরনো বাকি আছে", "Has a due older than one month"));
   }
 
   if (avgRepayDays !== null) {
-    if (avgRepayDays <= 15) reasons.push(`সাধারণত ${toBanglaDigits(Math.max(1, Math.round(avgRepayDays)))} দিনের মধ্যে শোধ করেন`);
+    if (avgRepayDays <= 15) reasons.push(R(`সাধারণত ${N(Math.max(1, Math.round(avgRepayDays)))} দিনের মধ্যে শোধ করেন`, `Usually pays back within ${Math.max(1, Math.round(avgRepayDays))} days`));
     else if (avgRepayDays > 45) {
       score -= 20;
-      reasons.push(`শোধ করতে গড়ে ${toBanglaDigits(Math.round(avgRepayDays))} দিন লাগে`);
+      reasons.push(R(`শোধ করতে গড়ে ${N(Math.round(avgRepayDays))} দিন লাগে`, `Takes ${Math.round(avgRepayDays)} days on average to pay back`));
     } else if (avgRepayDays > 25) {
       score -= 10;
-      reasons.push(`শোধ করতে গড়ে ${toBanglaDigits(Math.round(avgRepayDays))} দিন লাগে`);
+      reasons.push(R(`শোধ করতে গড়ে ${N(Math.round(avgRepayDays))} দিন লাগে`, `Takes ${Math.round(avgRepayDays)} days on average to pay back`));
     }
   }
 
@@ -112,19 +121,19 @@ export function assessRisk(txns: Txn[], now: Date = new Date()): RiskResult {
     const ratio = paid90 / credit90;
     if (ratio < 0.3) {
       score -= 20;
-      reasons.push("গত ৩ মাসে বাকির তুলনায় খুব কম জমা দিয়েছেন");
+      reasons.push(R("গত ৩ মাসে বাকির তুলনায় খুব কম জমা দিয়েছেন", "Paid very little compared to credit in the last 3 months"));
     } else if (ratio < 0.6) {
       score -= 10;
-      reasons.push("গত ৩ মাসে বাকির অর্ধেকের মতো জমা দিয়েছেন");
-    } else if (ratio >= 0.9) reasons.push("গত ৩ মাসে নিয়মিত জমা দিয়েছেন");
+      reasons.push(R("গত ৩ মাসে বাকির অর্ধেকের মতো জমা দিয়েছেন", "Paid about half of the credit in the last 3 months"));
+    } else if (ratio >= 0.9) reasons.push(R("গত ৩ মাসে নিয়মিত জমা দিয়েছেন", "Paid regularly in the last 3 months"));
   }
 
   if (balance > 0 && daysSinceLastPayment !== null && daysSinceLastPayment > 45) {
     score -= 10;
-    reasons.push(`${toBanglaDigits(daysSinceLastPayment)} দিন ধরে কোনো জমা নেই`);
+    reasons.push(R(`${N(daysSinceLastPayment)} দিন ধরে কোনো জমা নেই`, `No payment for ${daysSinceLastPayment} days`));
   } else if (balance > 0 && daysSinceLastPayment === null) {
     score -= 15;
-    reasons.push("এখনো একবারও জমা দেননি");
+    reasons.push(R("এখনো একবারও জমা দেননি", "Has never made a payment"));
   }
 
   score = Math.max(0, Math.min(100, Math.round(score)));
@@ -134,7 +143,7 @@ export function assessRisk(txns: Txn[], now: Date = new Date()): RiskResult {
   const base = monthlyPaid > 0 ? monthlyPaid * 1.5 : 500;
   const factor = level === "safe" ? 1 : level === "watch" ? 0.6 : 0.25;
   const suggestedLimit = Math.max(300, Math.round((base * factor) / 100) * 100);
-  if (level !== "safe" && balance > suggestedLimit) reasons.push(`বর্তমান বাকি (${formatTaka(balance)}) প্রস্তাবিত সীমার বেশি`);
+  if (level !== "safe" && balance > suggestedLimit) reasons.push(R(`বর্তমান বাকি (${formatTaka(balance)}) প্রস্তাবিত সীমার বেশি`, `Current due (${formatTaka(balance, { lang: "en" })}) is above the suggested limit`));
 
   return { score, level, balance, oldestUnpaidDays, avgRepayDays, daysSinceLastPayment, suggestedLimit, reasons };
 }

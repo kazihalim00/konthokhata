@@ -11,7 +11,8 @@ import { InstallmentPlanner } from "@/components/installment-planner";
 import { DeleteTxnButton } from "@/components/delete-txn-button";
 import { CustomerForm } from "@/components/customer-form";
 import { deleteCustomer } from "@/app/actions/ledger";
-import { formatTaka, relativeDaysBn, toBanglaDigits } from "@/lib/bangla";
+import { relativeDaysBn } from "@/lib/bangla";
+import { getPrefs } from "@/lib/i18n-server";
 import { daysSince, formatDateTimeBn } from "@/lib/time";
 import { buildReminderText } from "@/lib/reminder";
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/app/customers/[id
   const shop = await requireShop();
   const { id } = await params;
   const d = await getCustomerDetail(shop.id, id).catch(() => null);
-  return { title: d?.customer.name ?? "কাস্টমার" };
+  return { title: d?.customer.name ?? (await getPrefs()).L("কাস্টমার", "Customer") };
 }
 
 export default async function CustomerPage({ params }: PageProps<"/app/customers/[id]">) {
@@ -29,6 +30,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
   const d = await getCustomerDetail(shop.id, id);
   if (!d) notFound();
   const { customer, txns, balance, risk, lastReminder } = d;
+  const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
   const origin = await getOrigin();
   const statementUrl = `${origin}/k/${customer.shareToken}`;
   const tone = risk.oldestUnpaidDays > 60 ? "firm" : "polite";
@@ -39,7 +41,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
 
   return (
     <div className="space-y-5">
-      <Link href="/app/customers" className="text-sm text-muted underline">← সব কাস্টমার</Link>
+      <Link href="/app/customers" className="text-sm text-muted underline">{L("← সব কাস্টমার", "← All customers")}</Link>
 
       <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-5">
@@ -49,14 +51,14 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
           <div className="min-w-0 flex-1">
             <h1 id="cust-name" className="truncate text-2xl font-bold">{customer.name}</h1>
             <p className="text-sm text-muted">
-              {customer.phone ? <a href={`tel:${customer.phone}`} className="underline">📞 {customer.phone}</a> : "মোবাইল নম্বর নেই"}
+              {customer.phone ? <a href={`tel:${customer.phone}`} className="underline">📞 {customer.phone}</a> : L("মোবাইল নম্বর নেই", "No mobile number")}
               {customer.note ? ` · ${customer.note}` : ""}
             </p>
           </div>
         </div>
         <div className="mt-4 rounded-xl bg-stone-50 p-4 text-center">
-          <p className="text-muted">{balance > 0 ? "মোট বাকি" : balance < 0 ? "অগ্রিম জমা" : "হিসাব"}</p>
-          <p className={`text-4xl font-bold tabular-nums ${balance > 0 ? "text-credit" : "text-payment"}`}>{balance === 0 ? "✓ সব শোধ" : formatTaka(Math.abs(balance))}</p>
+          <p className="text-muted">{balance > 0 ? L("মোট বাকি", "Total due") : balance < 0 ? L("অগ্রিম জমা", "Advance paid") : L("হিসাব", "Balance")}</p>
+          <p className={`text-4xl font-bold tabular-nums ${balance > 0 ? "text-credit" : "text-payment"}`}>{balance === 0 ? L("✓ সব শোধ", "✓ All paid") : formatTaka(Math.abs(balance))}</p>
         </div>
       </section>
 
@@ -64,14 +66,14 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
 
       {balance > 0 && (
         <section className="card p-5" aria-labelledby="remind">
-          <h2 id="remind" className="text-lg font-bold">💬 তাগাদা পাঠান</h2>
+          <h2 id="remind" className="text-lg font-bold">{L("💬 তাগাদা পাঠান", "💬 Send a reminder")}</h2>
           <ReminderActions
             customerId={customer.id}
             phone={customer.phone}
             text={reminderText}
             balance={balance}
             statementUrl={statementUrl}
-            lastReminder={lastReminder ? relativeDaysBn(daysSince(lastReminder.createdAt)) : null}
+            lastReminder={lastReminder ? relativeDaysBn(daysSince(lastReminder.createdAt), lang) : null}
           />
         </section>
       )}
@@ -93,7 +95,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
       <div className="space-y-5">
       <section className="card p-5" aria-labelledby="risk">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="risk" className="text-lg font-bold">🛡️ বাকি দেওয়া কি নিরাপদ?</h2>
+          <h2 id="risk" className="text-lg font-bold">{L("🛡️ বাকি দেওয়া কি নিরাপদ?", "🛡️ Is it safe to give credit?")}</h2>
           <RiskBadge level={risk.level} score={risk.score} />
         </div>
         {risk.level !== "new" && (
@@ -101,7 +103,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
             <div className="h-2 overflow-hidden rounded-full bg-stone-200">
               <div className={`h-full ${risk.level === "safe" ? "bg-emerald-600" : risk.level === "watch" ? "bg-amber-500" : "bg-rose-600"}`} style={{ width: `${risk.score}%` }} />
             </div>
-            <p className="mt-1 text-right text-xs text-muted">ভরসা স্কোর {toBanglaDigits(risk.score)}/১০০</p>
+            <p className="mt-1 text-right text-xs text-muted">{L("ভরসা স্কোর", "Trust score")} {toBanglaDigits(risk.score)}/{toBanglaDigits(100)}</p>
           </div>
         )}
         <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -110,14 +112,14 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
           ))}
         </ul>
         <p className="mt-3 rounded-lg bg-stone-50 p-3">
-          পরামর্শ: এই কাস্টমারকে সর্বোচ্চ <strong>{formatTaka(risk.suggestedLimit)}</strong> পর্যন্ত বাকি দিন।
+          {L("পরামর্শ: এই কাস্টমারকে সর্বোচ্চ", "Tip: give this customer at most")} <strong>{formatTaka(risk.suggestedLimit)}</strong> {L("পর্যন্ত বাকি দিন।", "on credit.")}
         </p>
       </section>
 
       <section aria-labelledby="ledger">
-        <h2 id="ledger" className="mb-2 text-lg font-bold">লেনদেনের খাতা ({toBanglaDigits(txns.length)})</h2>
+        <h2 id="ledger" className="mb-2 text-lg font-bold">{L("লেনদেনের খাতা", "Ledger")} ({toBanglaDigits(txns.length)})</h2>
         {ledger.length === 0 ? (
-          <p className="card p-4 text-muted">এখনো কোনো লেনদেন নেই।</p>
+          <p className="card p-4 text-muted">{L("এখনো কোনো লেনদেন নেই।", "No transactions yet.")}</p>
         ) : (
           <ul className="card divide-y divide-line">
             {ledger.map((t) => (
@@ -127,16 +129,16 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
-                    {t.type === "credit" ? "বাকি দিলাম" : "জমা পেলাম"} {t.source === "voice" && <span className="text-xs" title="ভয়েসে লেখা">🎙️</span>}
+                    {t.type === "credit" ? L("বাকি দিলাম", "Gave credit") : L("জমা পেলাম", "Got payment")} {t.source === "voice" && <span className="text-xs" title={L("ভয়েসে লেখা", "Recorded by voice")}>🎙️</span>}
                   </p>
                   <p className="truncate text-sm text-muted">
-                    {formatDateTimeBn(t.createdAt)}
+                    {formatDateTimeBn(t.createdAt, lang)}
                     {t.note ? ` · ${t.note}` : ""}
                   </p>
                 </div>
                 <div className="text-right">
                   <Money amount={t.amount} tone={t.type} />
-                  <p className="text-xs text-muted">ব্যালেন্স {formatTaka(t.running)}</p>
+                  <p className="text-xs text-muted">{L("ব্যালেন্স", "Balance")} {formatTaka(t.running)}</p>
                 </div>
                 <DeleteTxnButton id={t.id} />
               </li>
@@ -149,11 +151,11 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
       </div>
 
       <details className="card p-5">
-        <summary className="cursor-pointer font-semibold">✏️ কাস্টমারের তথ্য বদলান</summary>
+        <summary className="cursor-pointer font-semibold">{L("✏️ কাস্টমারের তথ্য বদলান", "✏️ Edit customer")}</summary>
         <div className="mt-4">
           <CustomerForm customer={customer} />
           <form action={deleteCustomer.bind(null, customer.id)} className="mt-4">
-            <button className="btn w-full border border-rose-200 bg-white text-credit hover:bg-rose-50">কাস্টমার ও সব লেনদেন মুছুন</button>
+            <button className="btn w-full border border-rose-200 bg-surface text-credit hover:bg-rose-50">{L("কাস্টমার ও সব লেনদেন মুছুন", "Delete customer and all transactions")}</button>
           </form>
         </div>
       </details>

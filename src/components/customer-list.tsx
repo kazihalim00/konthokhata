@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Avatar, Money, RiskBadge } from "./ui";
 import { normalizeName } from "@/lib/parser";
-import { relativeDaysBn, toBanglaDigits } from "@/lib/bangla";
+import { relativeDaysBn } from "@/lib/bangla";
+import { useI18n } from "./prefs";
 import type { RiskLevel } from "@/lib/risk";
 import { daysSince } from "@/lib/time";
 
@@ -24,6 +25,7 @@ export function CustomerList({ customers }: { customers: Row[] }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("due");
   const [sort, setSort] = useState<Sort>("balance");
+  const { L, n: toBanglaDigits, lang } = useI18n();
 
   const shown = useMemo(() => {
     const nq = normalizeName(q);
@@ -31,24 +33,24 @@ export function CustomerList({ customers }: { customers: Row[] }) {
     if (filter === "due") list = list.filter((c) => c.balance > 0);
     if (filter === "risky") list = list.filter((c) => c.level === "risky" || c.level === "watch");
     return [...list].sort((a, b) =>
-      sort === "balance" ? b.balance - a.balance : sort === "name" ? a.name.localeCompare(b.name, "bn") : (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""),
+      sort === "balance" ? b.balance - a.balance : sort === "name" ? a.name.localeCompare(b.name, lang) : (b.lastActivity ?? "").localeCompare(a.lastActivity ?? ""),
     );
-  }, [customers, q, filter, sort]);
+  }, [customers, q, filter, sort, lang]);
 
   const total = shown.reduce((s, c) => s + Math.max(0, c.balance), 0);
 
   return (
     <div className="space-y-3">
       <div>
-        <label htmlFor="search" className="sr-only">কাস্টমার খুঁজুন</label>
-        <input id="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 নাম বা মোবাইল দিয়ে খুঁজুন" className="input" />
+        <label htmlFor="search" className="sr-only">{L("কাস্টমার খুঁজুন", "Search customers")}</label>
+        <input id="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("🔍 নাম বা মোবাইল দিয়ে খুঁজুন", "🔍 Search by name or phone")} className="input" />
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ফিল্টার">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={L("ফিল্টার", "Filter")}>
         {(
           [
-            ["due", "বাকি আছে"],
-            ["risky", "ঝুঁকিপূর্ণ"],
-            ["all", "সবাই"],
+            ["due", L("বাকি আছে", "With dues")],
+            ["risky", L("ঝুঁকিপূর্ণ", "Risky")],
+            ["all", L("সবাই", "All")],
           ] as [Filter, string][]
         ).map(([key, label]) => (
           <button
@@ -56,23 +58,23 @@ export function CustomerList({ customers }: { customers: Row[] }) {
             type="button"
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
-            className="min-h-10 rounded-full border border-line bg-white px-4 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+            className="min-h-10 rounded-full border border-line bg-surface px-4 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
           >
             {label}
           </button>
         ))}
-        <label htmlFor="sort" className="sr-only">সাজান</label>
-        <select id="sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="ml-auto min-h-10 rounded-full border border-line bg-white px-3 text-sm">
-          <option value="balance">বেশি বাকি আগে</option>
-          <option value="recent">সাম্প্রতিক আগে</option>
-          <option value="name">নাম অনুযায়ী</option>
+        <label htmlFor="sort" className="sr-only">{L("সাজান", "Sort")}</label>
+        <select id="sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="ml-auto min-h-10 rounded-full border border-line bg-surface px-3 text-sm">
+          <option value="balance">{L("বেশি বাকি আগে", "Highest due first")}</option>
+          <option value="recent">{L("সাম্প্রতিক আগে", "Most recent first")}</option>
+          <option value="name">{L("নাম অনুযায়ী", "By name")}</option>
         </select>
       </div>
       <p className="text-sm text-muted" aria-live="polite">
-        {toBanglaDigits(shown.length)} জন · মোট বাকি <Money amount={total} />
+        {L(`${toBanglaDigits(shown.length)} জন · মোট বাকি`, `${shown.length} customers · total due`)} <Money amount={total} />
       </p>
       {shown.length === 0 ? (
-        <p className="card p-6 text-center text-muted">কাউকে পাওয়া যায়নি।</p>
+        <p className="card p-6 text-center text-muted">{L("কাউকে পাওয়া যায়নি।", "No one found.")}</p>
       ) : (
         <ul className="card divide-y divide-line">
           {shown.map((c) => (
@@ -82,11 +84,11 @@ export function CustomerList({ customers }: { customers: Row[] }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{c.name}</p>
                   <p className="truncate text-sm text-muted">
-                    {c.lastActivity ? `শেষ লেনদেন ${relativeDaysBn(daysSince(c.lastActivity))}` : "কোনো লেনদেন নেই"}
+                    {c.lastActivity ? L(`শেষ লেনদেন ${relativeDaysBn(daysSince(c.lastActivity))}`, `Last activity ${relativeDaysBn(daysSince(c.lastActivity), "en")}`) : L("কোনো লেনদেন নেই", "No transactions")}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  {c.balance > 0 ? <Money amount={c.balance} tone="credit" /> : c.balance < 0 ? <span className="text-sm text-payment">অগ্রিম <Money amount={-c.balance} /></span> : <span className="text-sm text-payment">✓ শোধ</span>}
+                  {c.balance > 0 ? <Money amount={c.balance} tone="credit" /> : c.balance < 0 ? <span className="text-sm text-payment">{L("অগ্রিম", "Advance")} <Money amount={-c.balance} /></span> : <span className="text-sm text-payment">{L("✓ শোধ", "✓ Paid")}</span>}
                   {c.balance > 0 && <RiskBadge level={c.level} />}
                 </div>
               </Link>

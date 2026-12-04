@@ -9,7 +9,117 @@
   --brand-ink: #ffffff;
   --credit: #be123c; /* বাকি */
   --payment: #047857; /* জমা */
+  --surface: #ffffff;
+  --brand-hover: #881337;
+  --focus: #2563eb;
+  --brand-2: #e11d48;
+  color-scheme: light;
 }
+
+/* ---------- Themes (chosen in Settings / header 🎨) ---------- */
+/* Each theme re-maps the semantic colours, plus the few Tailwind tint
+   colours used for badges/highlights, so every page follows it. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #141110;
+  --surface: #201b19;
+  --ink: #f4eee8;
+  --muted: #b9aea3;
+  --line: #3b3330;
+  --brand: #be123c;
+  --brand-hover: #e11d48;
+  --credit: #fb7185;
+  --payment: #34d399;
+  --focus: #93c5fd;
+  --color-stone-50: #2a2421;
+  --color-stone-100: #322b28;
+  --color-stone-200: #3d3532;
+  --color-stone-300: #554b46;
+  --color-stone-400: #8a7f78;
+  --color-rose-50: #3a1520;
+  --color-rose-100: #4c1a28;
+  --color-rose-200: #6b2236;
+  --color-rose-800: #fda4af;
+  --color-rose-900: #fecdd3;
+  --color-emerald-50: #0f2e25;
+  --color-emerald-100: #134034;
+  --color-emerald-200: #1d5a49;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+  --color-amber-50: #33270f;
+  --color-amber-100: #453512;
+  --color-amber-200: #6b5218;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-amber-950: #fef3c7;
+  --color-sky-50: #10273a;
+  --color-sky-100: #15324a;
+  --color-sky-200: #1f4a6b;
+  --color-sky-800: #7dd3fc;
+  --color-sky-900: #bae6fd;
+  --color-violet-100: #2e2147;
+  --color-violet-800: #c4b5fd;
+  --color-pink-50: #3a1530;
+  --color-pink-900: #fbcfe8;
+}
+[data-theme="dark"] .text-brand { color: #fda4af; }
+
+[data-theme="ocean"] {
+  --brand-2: #0369a1;
+  --paper: #eef6fb;
+  --surface: #ffffff;
+  --ink: #0f1f2e;
+  --muted: #4a5f70;
+  --line: #d2e2ec;
+  --brand: #0e7490;
+  --brand-hover: #155e75;
+  --color-rose-50: #ecfeff;
+  --color-rose-100: #cffafe;
+  --color-rose-200: #a5f3fc;
+  --color-rose-900: #155e75;
+  --color-stone-50: #f3f8fb;
+  --color-stone-100: #e7f0f5;
+}
+
+[data-theme="forest"] {
+  --brand-2: #15803d;
+  --paper: #f2f7ee;
+  --surface: #ffffff;
+  --ink: #15231a;
+  --muted: #546457;
+  --line: #d9e4d2;
+  --brand: #166534;
+  --brand-hover: #14532d;
+  --credit: #b91c1c;
+  --payment: #047857;
+  --color-rose-50: #f0fdf4;
+  --color-rose-100: #dcfce7;
+  --color-rose-200: #bbf7d0;
+  --color-rose-900: #14532d;
+  --color-stone-50: #f4f8f1;
+  --color-stone-100: #e8f0e3;
+}
+
+[data-theme="contrast"] {
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #1f1f1f;
+  --line: #000000;
+  --brand: #000000;
+  --brand-hover: #262626;
+  --credit: #9f0021;
+  --payment: #005c2e;
+  --focus: #c2410c;
+  --color-rose-50: #fff1f2;
+  --color-stone-50: #f5f5f5;
+  --color-stone-300: #000000;
+  --color-stone-400: #404040;
+}
+[data-theme="contrast"] :focus-visible { outline-width: 4px; }
+[data-theme="contrast"] .card { border-width: 2px; box-shadow: none; }
 
 @theme inline {
   --color-paper: var(--paper);
@@ -19,6 +129,7 @@
   --color-brand: var(--brand);
   --color-credit: var(--credit);
   --color-payment: var(--payment);
+  --color-surface: var(--surface);
   --font-sans: var(--font-bn), "Noto Sans Bengali", system-ui, sans-serif;
   --font-display: var(--font-anek), var(--font-bn), system-ui, sans-serif;
 }
@@ -49,7 +160,7 @@ h1 {
 
 /* Visible keyboard focus everywhere (accessibility) */
 :focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -72,20 +183,39 @@ h1 {
 }
 
 @utility card {
-  @apply rounded-2xl border border-line bg-white shadow-sm;
+  @apply rounded-2xl border border-line bg-surface shadow-sm;
 }
 @utility btn {
   @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-brand text-white hover:bg-rose-900;
+  @apply btn bg-brand text-white hover:bg-[var(--brand-hover)];
 }
 @utility btn-outline {
-  @apply btn border border-line bg-white text-ink hover:bg-stone-50;
+  @apply btn border border-line bg-surface text-ink hover:bg-stone-50;
 }
 @utility input {
-  @apply min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 text-lg text-ink placeholder:text-stone-400 focus:border-brand;
+  @apply min-h-12 w-full rounded-xl border border-stone-300 bg-surface px-4 text-lg text-ink placeholder:text-stone-400 focus:border-brand;
 }
 @utility label {
   @apply mb-1 block text-base font-medium text-ink;
 }
+
+.hero-accent {
+  background-image: linear-gradient(to right, var(--brand), var(--brand-2));
+}
+[data-theme="dark"] .hero-accent {
+  background-image: linear-gradient(to right, #fda4af, #fb7185);
+}
+[data-theme="contrast"] .hero-accent {
+  background-image: none;
+  color: #7a0019;
+}
+[data-theme="dark"] {
+  --color-red-50: #3a1515;
+  --color-red-200: #6b2222;
+  --color-red-800: #fca5a5;
+}
+[data-theme="dark"] [aria-current="page"] { color: #fda4af; }
+[data-theme="dark"] .bg-credit.text-white,
+[data-theme="dark"] .bg-payment.text-white { color: #120d0c; }

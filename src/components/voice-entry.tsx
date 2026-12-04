@@ -16,7 +16,7 @@ interface Draft {
   amount: string;
   note: string;
 }
-import { formatTaka, toBanglaDigits } from "@/lib/bangla";
+import { useI18n } from "./prefs";
 import { getRecognition, speak, type SpeechRecognitionLike } from "./speech";
 
 type Phase = "idle" | "listening" | "confirm" | "saved";
@@ -38,6 +38,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   const [pending, startTransition] = useTransition();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const customers = useCustomers();
+  const { L, m, n: toBanglaDigits, taka: formatTaka } = useI18n();
 
   useEffect(() => () => recRef.current?.abort(), []);
 
@@ -68,7 +69,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     };
     rec.onerror = (e) => {
       setPhase("idle");
-      setError(e.error === "not-allowed" ? "মাইক্রোফোনের অনুমতি দিন, অথবা নিচে লিখুন।" : e.error === "no-speech" ? "কিছু শোনা যায়নি, আবার বলুন।" : "শুনতে সমস্যা হচ্ছে, নিচে লিখে দিন।");
+      setError(e.error === "not-allowed" ? L("মাইক্রোফোনের অনুমতি দিন, অথবা নিচে লিখুন।", "Allow the microphone, or type below.") : e.error === "no-speech" ? L("কিছু শোনা যায়নি, আবার বলুন।", "Didn't hear anything, please try again.") : L("শুনতে সমস্যা হচ্ছে, নিচে লিখে দিন।", "Trouble hearing you, please type below."));
     };
     rec.onend = () => {
       if (finalText.trim()) analyse(finalText);
@@ -108,10 +109,10 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
 
   function save() {
     for (const [i, d] of drafts.entries()) {
-      const label = drafts.length > 1 ? `${toBanglaDigits(i + 1)} নম্বর এন্ট্রিতে ` : "";
-      if (!Number(d.amount)) return setError(`${label}টাকার পরিমাণ দিন`);
-      if (!d.customerChoice) return setError(`${label}কাস্টমার বেছে নিন`);
-      if (d.customerChoice === "new" && !d.newName.trim()) return setError(`${label}নতুন কাস্টমারের নাম দিন`);
+      const label = drafts.length > 1 ? L(`${toBanglaDigits(i + 1)} নম্বর এন্ট্রিতে `, `Entry ${i + 1}: `) : "";
+      if (!Number(d.amount)) return setError(label + L("টাকার পরিমাণ দিন", "enter the amount"));
+      if (!d.customerChoice) return setError(label + L("কাস্টমার বেছে নিন", "choose a customer"));
+      if (d.customerChoice === "new" && !d.newName.trim()) return setError(label + L("নতুন কাস্টমারের নাম দিন", "enter the new customer's name"));
     }
     setError(null);
     const entries = drafts.map((d) => ({
@@ -126,12 +127,13 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
         createdAt: new Date().toISOString(),
       },
     }));
-    const sentence = (e: (typeof entries)[number]) => `${e.name}-এর নামে ${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "বাকি" : "জমা"}`;
+    const sentence = (e: (typeof entries)[number]) =>
+      L(`${e.name}-এর নামে ${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "বাকি" : "জমা"}`, `${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "credit" : "payment"} for ${e.name}`);
     const done = (customerId: string | null, offline: boolean) => {
-      const text = `${entries.map(sentence).join(", ")} ${offline ? "ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।" : "লেখা হলো।"}`;
+      const text = `${entries.map(sentence).join(", ")} ${offline ? L("ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।", "saved on this phone, will sync when online.") : L("লেখা হলো।", "recorded.")}`;
       setSaved({ customerId: entries.length === 1 ? customerId : null, text });
       setPhase("saved");
-      void speak(text.replace(/৳([০-৯,]+)/g, "$1 টাকা"));
+      void speak(text.replace(/৳([০-৯,]+)/g, "$1 টাকা").replace(/৳([0-9,]+)/g, "$1 taka"));
     };
     const queueAll = () => entries.forEach((e) => enqueue({ ...e.payload, customerName: e.name }));
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -143,7 +145,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       for (const [i, e] of entries.entries()) {
         try {
           const res = await commitVoiceEntry(e.payload);
-          if (!res.ok) return setError(res.error);
+          if (!res.ok) return setError(m(res.error));
           lastId = res.id ?? null;
         } catch {
           // network dropped mid-request: keep the rest safely on the phone
@@ -174,14 +176,14 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
               onClick={phase === "listening" ? stopListening : startListening}
               disabled={supported === false}
               className={`grid size-28 place-items-center rounded-full bg-brand text-white shadow-lg transition disabled:bg-stone-300 ${phase === "listening" ? "listening" : ""}`}
-              aria-label={phase === "listening" ? "শোনা বন্ধ করুন" : "বলা শুরু করুন"}
+              aria-label={phase === "listening" ? L("শোনা বন্ধ করুন", "Stop listening") : L("বলা শুরু করুন", "Start speaking")}
             >
               <svg viewBox="0 0 24 24" className="size-12" fill="currentColor" aria-hidden>
                 {phase === "listening" ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />}
               </svg>
             </button>
             <p className="text-center text-lg font-medium" aria-live="polite">
-              {phase === "listening" ? "শুনছি... বলা শেষ হলে বোতাম চাপুন" : supported === false ? "এই ব্রাউজারে ভয়েস নেই, নিচে লিখুন" : "বোতাম চেপে বাংলায় বলুন"}
+              {phase === "listening" ? L("শুনছি... বলা শেষ হলে বোতাম চাপুন", "Listening... tap the button when done") : supported === false ? L("এই ব্রাউজারে ভয়েস নেই, নিচে লিখুন", "Voice isn't supported in this browser, type below") : L("বোতাম চেপে বাংলায় বলুন", "Tap the button and speak in Bangla")}
             </p>
             {transcript && <p className="rounded-xl bg-stone-100 px-4 py-2 text-lg">&ldquo;{transcript}&rdquo;</p>}
           </div>
@@ -193,16 +195,16 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
               if (typed.trim()) analyse(typed.trim());
             }}
           >
-            <label htmlFor="typed-entry" className="sr-only">লিখে এন্ট্রি দিন</label>
-            <input id="typed-entry" value={typed} onChange={(e) => setTyped(e.target.value)} className="input" placeholder="অথবা লিখুন: করিম ৫০০ বাকি" />
-            <button className="btn-primary shrink-0" disabled={!typed.trim()}>বুঝে নাও</button>
+            <label htmlFor="typed-entry" className="sr-only">{L("লিখে এন্ট্রি দিন", "Type an entry")}</label>
+            <input id="typed-entry" value={typed} onChange={(e) => setTyped(e.target.value)} className="input" placeholder={L("অথবা লিখুন: করিম ৫০০ বাকি", "Or type: karim 500 baki")} />
+            <button className="btn-primary shrink-0" disabled={!typed.trim()}>{L("বুঝে নাও", "Understand")}</button>
           </form>
 
           <div>
-            <p className="mb-2 text-sm text-muted">উদাহরণ (চাপলেই চেষ্টা করা যাবে):</p>
+            <p className="mb-2 text-sm text-muted">{L("উদাহরণ (চাপলেই চেষ্টা করা যাবে):", "Examples (tap to try):")}</p>
             <div className="flex flex-wrap gap-2">
               {EXAMPLES.map((ex) => (
-                <button key={ex} type="button" onClick={() => analyse(ex)} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm hover:bg-stone-50">
+                <button key={ex} type="button" onClick={() => analyse(ex)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm hover:bg-stone-50">
                   {ex}
                 </button>
               ))}
@@ -214,11 +216,11 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       {phase === "confirm" && drafts.length > 0 && (
         <div className="space-y-4">
           <p className="rounded-xl bg-stone-100 px-4 py-2">
-            <span className="text-sm text-muted">আপনি বলেছেন: </span>&ldquo;{transcript}&rdquo;
+            <span className="text-sm text-muted">{L("আপনি বলেছেন: ", "You said: ")}</span>&ldquo;{transcript}&rdquo;
           </p>
           {drafts.length > 1 && (
             <p className="rounded-lg bg-sky-50 p-3 text-sky-900" role="status">
-              এক বাক্যে {toBanglaDigits(drafts.length)}টি হিসাব পাওয়া গেছে। মিলিয়ে নিয়ে একসাথে লিখুন।
+              {L(`এক বাক্যে ${toBanglaDigits(drafts.length)}টি হিসাব পাওয়া গেছে। মিলিয়ে নিয়ে একসাথে লিখুন।`, `Found ${drafts.length} entries in one sentence. Check them and save together.`)}
             </p>
           )}
           {drafts.map((d, i) => (
@@ -226,9 +228,9 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
           ))}
           {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-credit">{error}</p>}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={reset} className="btn-outline">আবার বলুন</button>
+            <button type="button" onClick={reset} className="btn-outline">{L("আবার বলুন", "Say again")}</button>
             <button type="button" onClick={save} disabled={pending} className="btn-primary">
-              {pending ? "লেখা হচ্ছে..." : drafts.length > 1 ? `✓ ${toBanglaDigits(drafts.length)}টি লিখুন` : "✓ খাতায় লিখুন"}
+              {pending ? L("লেখা হচ্ছে...", "Saving...") : drafts.length > 1 ? L(`✓ ${toBanglaDigits(drafts.length)}টি লিখুন`, `✓ Save ${drafts.length}`) : L("✓ খাতায় লিখুন", "✓ Save to ledger")}
             </button>
           </div>
         </div>
@@ -239,11 +241,11 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
           <p className="text-5xl" aria-hidden>✅</p>
           <p className="text-xl font-semibold">{saved.text}</p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={reset} className="btn-primary">🎙️ আরেকটা বলুন</button>
+            <button type="button" onClick={reset} className="btn-primary">{L("🎙️ আরেকটা বলুন", "🎙️ Say another")}</button>
             {saved.customerId ? (
-              <Link href={`/app/customers/${saved.customerId}`} onClick={onClose} className="btn-outline">হিসাব দেখুন</Link>
+              <Link href={`/app/customers/${saved.customerId}`} onClick={onClose} className="btn-outline">{L("হিসাব দেখুন", "View ledger")}</Link>
             ) : (
-              <button type="button" onClick={onClose ?? reset} className="btn-outline">ঠিক আছে</button>
+              <button type="button" onClick={onClose ?? reset} className="btn-outline">{L("ঠিক আছে", "Done")}</button>
             )}
           </div>
         </div>
@@ -256,58 +258,59 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
 
 function DraftEditor({ draft, index, total, onChange }: { draft: Draft; index: number; total: number; onChange: (patch: Partial<Draft>) => void }) {
   const id = `d${index}`;
+  const { L, n: toBanglaDigits, taka: formatTaka } = useI18n();
   return (
-    <div className={total > 1 ? "space-y-3 rounded-2xl border border-line bg-white p-4" : "space-y-4"}>
-      {total > 1 && <p className="text-sm font-semibold text-muted">এন্ট্রি {toBanglaDigits(index + 1)}</p>}
+    <div className={total > 1 ? "space-y-3 rounded-2xl border border-line bg-surface p-4" : "space-y-4"}>
+      {total > 1 && <p className="text-sm font-semibold text-muted">{L("এন্ট্রি", "Entry")} {toBanglaDigits(index + 1)}</p>}
       {draft.parsed.confidence < 1 && (
         <p className="rounded-lg bg-amber-50 p-3 text-amber-900" role="status">
-          কিছু অংশ নিশ্চিত হতে পারিনি, নিচে মিলিয়ে নিন।
+          {L("কিছু অংশ নিশ্চিত হতে পারিনি, নিচে মিলিয়ে নিন।", "Not sure about some parts, please check below.")}
         </p>
       )}
       <fieldset>
-        <legend className="label">কাস্টমার</legend>
+        <legend className="label">{L("কাস্টমার", "Customer")}</legend>
         <div className="space-y-2">
           {draft.matches.map((m) => (
-            <label key={m.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === m.id ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
+            <label key={m.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === m.id ? "border-brand bg-rose-50" : "border-line bg-surface"}`}>
               <input type="radio" name={`${id}-cust`} value={m.id} checked={draft.customerChoice === m.id} onChange={() => onChange({ customerChoice: m.id })} className="size-5 accent-brand" />
               <span className="font-medium">{m.name}</span>
-              {m.score >= 0.9 && <span className="ml-auto text-xs text-emerald-700">মিলেছে</span>}
+              {m.score >= 0.9 && <span className="ml-auto text-xs text-emerald-700">{L("মিলেছে", "Match")}</span>}
             </label>
           ))}
-          <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === "new" ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
+          <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === "new" ? "border-brand bg-rose-50" : "border-line bg-surface"}`}>
             <input type="radio" name={`${id}-cust`} value="new" checked={draft.customerChoice === "new"} onChange={() => onChange({ customerChoice: "new" })} className="size-5 accent-brand" />
-            <span>নতুন কাস্টমার:</span>
+            <span>{L("নতুন কাস্টমার:", "New customer:")}</span>
             <input
-              aria-label="নতুন কাস্টমারের নাম"
+              aria-label={L("নতুন কাস্টমারের নাম", "New customer name")}
               value={draft.newName}
               onFocus={() => onChange({ customerChoice: "new" })}
               onChange={(e) => onChange({ newName: e.target.value })}
               className="min-w-0 flex-1 border-b border-stone-300 bg-transparent py-1 outline-none"
-              placeholder="নাম"
+              placeholder={L("নাম", "Name")}
             />
           </label>
         </div>
       </fieldset>
       <fieldset>
-        <legend className="label">ধরন</legend>
+        <legend className="label">{L("ধরন", "Type")}</legend>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={draft.type === "credit"} onClick={() => onChange({ type: "credit" })} className={`btn border ${draft.type === "credit" ? "border-credit bg-credit text-white" : "border-line bg-white"}`}>
-            বাকি দিলাম
+          <button type="button" aria-pressed={draft.type === "credit"} onClick={() => onChange({ type: "credit" })} className={`btn border ${draft.type === "credit" ? "border-credit bg-credit text-white" : "border-line bg-surface"}`}>
+            {L("বাকি দিলাম", "Gave credit")}
           </button>
-          <button type="button" aria-pressed={draft.type === "payment"} onClick={() => onChange({ type: "payment" })} className={`btn border ${draft.type === "payment" ? "border-payment bg-payment text-white" : "border-line bg-white"}`}>
-            জমা পেলাম
+          <button type="button" aria-pressed={draft.type === "payment"} onClick={() => onChange({ type: "payment" })} className={`btn border ${draft.type === "payment" ? "border-payment bg-payment text-white" : "border-line bg-surface"}`}>
+            {L("জমা পেলাম", "Got payment")}
           </button>
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={`${id}-amount`} className="label">টাকা</label>
+          <label htmlFor={`${id}-amount`} className="label">{L("টাকা", "Amount")}</label>
           <input id={`${id}-amount`} inputMode="numeric" value={draft.amount} onChange={(e) => onChange({ amount: e.target.value.replace(/[^\d]/g, "") })} className="input text-xl font-semibold" />
           {draft.amount && <p className="mt-1 text-sm text-muted">{formatTaka(Number(draft.amount))}</p>}
         </div>
         <div>
-          <label htmlFor={`${id}-note`} className="label">নোট</label>
-          <input id={`${id}-note`} value={draft.note} onChange={(e) => onChange({ note: e.target.value })} className="input" placeholder="ঐচ্ছিক" />
+          <label htmlFor={`${id}-note`} className="label">{L("নোট", "Note")}</label>
+          <input id={`${id}-note`} value={draft.note} onChange={(e) => onChange({ note: e.target.value })} className="input" placeholder={L("ঐচ্ছিক", "Optional")} />
         </div>
       </div>
     </div>

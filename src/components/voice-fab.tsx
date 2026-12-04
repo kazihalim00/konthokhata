@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { VoiceEntry } from "./voice-entry";
+import { useI18n } from "./prefs";
 
 export function VoiceFab({ variant = "fab" }: { variant?: "fab" | "wide" }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
+  const { L } = useI18n();
 
   useEffect(() => {
     const d = ref.current;
@@ -42,15 +44,15 @@ export function VoiceFab({ variant = "fab" }: { variant?: "fab" | "wide" }) {
             ? "-mt-8 grid size-16 place-items-center rounded-full border-4 border-paper bg-brand text-white shadow-lg"
             : "btn-primary w-full justify-start shadow-sm"
         }
-        aria-label={variant === "fab" ? "ভয়েসে বাকি বা জমা লিখুন" : undefined}
-        title="ভয়েসে লিখুন (v)"
+        aria-label={variant === "fab" ? L("ভয়েসে বাকি বা জমা লিখুন", "Record credit or payment by voice") : undefined}
+        title={L("ভয়েসে লিখুন (v)", "Voice entry (v)")}
       >
         <svg viewBox="0 0 24 24" className={variant === "fab" ? "size-8" : "size-6"} fill="currentColor" aria-hidden>
           <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />
         </svg>
         {variant === "wide" && (
           <span className="flex flex-1 items-center justify-between">
-            ভয়েসে লিখুন <kbd className="rounded bg-white/20 px-1.5 text-xs font-normal">v</kbd>
+            {L("ভয়েসে লিখুন", "Voice entry")} <kbd className="rounded bg-white/20 px-1.5 text-xs font-normal">v</kbd>
           </span>
         )}
       </button>
@@ -63,8 +65,8 @@ export function VoiceFab({ variant = "fab" }: { variant?: "fab" | "wide" }) {
       >
         <div className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 id="voice-title" className="text-xl font-bold">মুখে বলে লিখুন</h2>
-            <button type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-full hover:bg-stone-200" aria-label="বন্ধ করুন">
+            <h2 id="voice-title" className="text-xl font-bold">{L("মুখে বলে লিখুন", "Record by voice")}</h2>
+            <button type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-full hover:bg-stone-200" aria-label={L("বন্ধ করুন", "Close")}>
               ✕
             </button>
           </div>

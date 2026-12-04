@@ -1,4 +1,5 @@
 import { buildDailyTrend } from "./trend";
+import { getPrefs } from "./i18n-server";
 import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -28,6 +29,7 @@ async function loadShopData(shopId: string) {
 
 export async function getCustomerRows(shopId: string): Promise<CustomerRow[]> {
   const { customers, txns } = await loadShopData(shopId);
+  const { lang } = await getPrefs();
   const byCustomer = new Map<string, typeof txns>();
   txns.forEach((t) => {
     const list = byCustomer.get(t.customerId) ?? [];
@@ -45,7 +47,7 @@ export async function getCustomerRows(shopId: string): Promise<CustomerRow[]> {
       balance: computeBalance(list),
       lastActivity: list.at(-1)?.createdAt ?? null,
       txnCount: list.length,
-      risk: assessRisk(list),
+      risk: assessRisk(list, new Date(), lang),
     };
   });
 }
@@ -116,7 +118,7 @@ export async function getCustomerDetail(shopId: string, customerId: string) {
     .where(eq(schema.reminders.customerId, customerId))
     .orderBy(desc(schema.reminders.createdAt))
     .limit(1);
-  return { customer, txns, balance: computeBalance(txns), risk: assessRisk(txns), lastReminder: lastReminder[0] ?? null };
+  return { customer, txns, balance: computeBalance(txns), risk: assessRisk(txns, new Date(), (await getPrefs()).lang), lastReminder: lastReminder[0] ?? null };
 }
 
 export async function getMonthlySummary(shopId: string, year: number, month: number) {
@@ -135,7 +137,7 @@ export async function getMonthlySummary(shopId: string, year: number, month: num
   }));
   const now = dhakaParts(new Date());
   const asOfDay = now.year === year && now.month === month ? now.day : undefined;
-  return buildMonthlySummary(summaryTxns, balances, year, month, asOfDay);
+  return buildMonthlySummary(summaryTxns, balances, year, month, asOfDay, (await getPrefs()).lang);
 }
 
 export async function getStatementByToken(token: string) {

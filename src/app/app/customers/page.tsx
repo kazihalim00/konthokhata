@@ -3,12 +3,17 @@ import Link from "next/link";
 import { requireShop } from "@/lib/dal";
 import { getCustomerRows } from "@/lib/queries";
 import { CustomerList } from "@/components/customer-list";
+import { getPrefs } from "@/lib/i18n-server";
 
-export const metadata: Metadata = { title: "কাস্টমার" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { L } = await getPrefs();
+  return { title: L("কাস্টমার", "Customers") };
+}
 
 export default async function CustomersPage() {
   const shop = await requireShop();
   const rows = await getCustomerRows(shop.id);
+  const { L } = await getPrefs();
   const data = rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -20,8 +25,8 @@ export default async function CustomersPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">কাস্টমার</h1>
-        <Link href="/app/customers/new" className="btn-primary min-h-11 px-4">+ নতুন</Link>
+        <h1 className="text-2xl font-bold">{L("কাস্টমার", "Customers")}</h1>
+        <Link href="/app/customers/new" className="btn-primary min-h-11 px-4">{L("+ নতুন", "+ New")}</Link>
       </div>
       <CustomerList customers={data} />
     </div>

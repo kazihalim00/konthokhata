@@ -6,22 +6,23 @@
 export interface NeuralVoice {
   id: string; // "<provider>:<voice>"
   label: string;
+  labelEn?: string;
 }
 
 export const GEMINI_VOICES: NeuralVoice[] = [
-  { id: "gemini:Kore", label: "কোরে (নারী কণ্ঠ, স্পষ্ট)" },
-  { id: "gemini:Aoede", label: "আওয়েদে (নারী কণ্ঠ, কোমল)" },
-  { id: "gemini:Leda", label: "লেডা (তরুণী কণ্ঠ)" },
-  { id: "gemini:Charon", label: "শ্যারন (পুরুষ কণ্ঠ, শান্ত)" },
-  { id: "gemini:Puck", label: "পাক (পুরুষ কণ্ঠ, প্রাণবন্ত)" },
-  { id: "gemini:Fenrir", label: "ফেনরির (পুরুষ কণ্ঠ, ভারী)" },
+  { id: "gemini:Kore", label: "কোরে (নারী কণ্ঠ, স্পষ্ট)", labelEn: "Kore (female, clear)" },
+  { id: "gemini:Aoede", label: "আওয়েদে (নারী কণ্ঠ, কোমল)", labelEn: "Aoede (female, soft)" },
+  { id: "gemini:Leda", label: "লেডা (তরুণী কণ্ঠ)", labelEn: "Leda (young female)" },
+  { id: "gemini:Charon", label: "শ্যারন (পুরুষ কণ্ঠ, শান্ত)", labelEn: "Charon (male, calm)" },
+  { id: "gemini:Puck", label: "পাক (পুরুষ কণ্ঠ, প্রাণবন্ত)", labelEn: "Puck (male, lively)" },
+  { id: "gemini:Fenrir", label: "ফেনরির (পুরুষ কণ্ঠ, ভারী)", labelEn: "Fenrir (male, deep)" },
 ];
 
 export const AZURE_VOICES: NeuralVoice[] = [
-  { id: "azure:bn-BD-NabanitaNeural", label: "নাবনিতা (বাংলাদেশ, নারী কণ্ঠ)" },
-  { id: "azure:bn-BD-PradeepNeural", label: "প্রদীপ (বাংলাদেশ, পুরুষ কণ্ঠ)" },
-  { id: "azure:bn-IN-TanishaaNeural", label: "তানিশা (কলকাতা, নারী কণ্ঠ)" },
-  { id: "azure:bn-IN-BashkarNeural", label: "ভাস্কর (কলকাতা, পুরুষ কণ্ঠ)" },
+  { id: "azure:bn-BD-NabanitaNeural", label: "নাবনিতা (বাংলাদেশ, নারী কণ্ঠ)", labelEn: "Nabanita (Bangladesh, female)" },
+  { id: "azure:bn-BD-PradeepNeural", label: "প্রদীপ (বাংলাদেশ, পুরুষ কণ্ঠ)", labelEn: "Pradeep (Bangladesh, male)" },
+  { id: "azure:bn-IN-TanishaaNeural", label: "তানিশা (কলকাতা, নারী কণ্ঠ)", labelEn: "Tanishaa (Kolkata, female)" },
+  { id: "azure:bn-IN-BashkarNeural", label: "ভাস্কর (কলকাতা, পুরুষ কণ্ঠ)", labelEn: "Bashkar (Kolkata, male)" },
 ];
 
 export function availableVoices(env: { gemini: boolean; azure: boolean }): NeuralVoice[] {
@@ -50,8 +51,9 @@ export function buildSsml(text: string, voice: string, rate = 1) {
 
 /** Style prompt for Gemini TTS: natural Bangladeshi Bangla, pace from rate. */
 export function geminiPrompt(text: string, rate = 1) {
-  const pace = rate <= 0.85 ? "ধীরে ধীরে" : rate >= 1.15 ? "একটু দ্রুত" : "স্বাভাবিক গতিতে";
-  return `Read the following in natural Bangladeshi Bangla, in a warm, friendly shopkeeper's-assistant tone, ${pace === "স্বাভাবিক গতিতে" ? "at a natural pace" : pace === "ধীরে ধীরে" ? "slowly and clearly" : "a little quickly"}:\n${text}`;
+  const pace = rate <= 0.85 ? "slowly and clearly" : rate >= 1.15 ? "a little quickly" : "at a natural pace";
+  const language = /[\u0980-\u09FF]/.test(text) ? "natural Bangladeshi Bangla" : "clear, friendly English with a light South Asian accent";
+  return `Read the following in ${language}, in a warm, friendly shopkeeper's-assistant tone, ${pace}:\n${text}`;
 }
 
 /** Wrap raw 16-bit mono PCM in a WAV header so browsers can play it. */

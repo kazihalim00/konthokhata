@@ -4,30 +4,34 @@ import { requireShop } from "@/lib/dal";
 import { getDashboard } from "@/lib/queries";
 import { TrendChart } from "@/components/trend-chart";
 import { Avatar, Money, RiskBadge, StatCard } from "@/components/ui";
-import { toBanglaDigits } from "@/lib/bangla";
 import { formatTimeBn, formatShortDateBn, sameDhakaDay } from "@/lib/time";
 import { VoiceEntryCard } from "@/components/voice-entry-card";
 import { SpeakButton } from "@/components/speak-button";
 import { DemoTour } from "@/components/demo-tour";
-import { formatTaka } from "@/lib/bangla";
+import { getPrefs } from "@/lib/i18n-server";
 import { speakable } from "@/lib/summary";
 
-export const metadata: Metadata = { title: "হোম" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { L } = await getPrefs();
+  return { title: L("হোম", "Home") };
+}
 
 export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   const shop = await requireShop();
   const sp = await searchParams;
   const d = await getDashboard(shop.id);
   const now = new Date();
+  const { L, n, taka: formatTaka, lang } = await getPrefs();
+  const names = d.followUps.slice(0, 3).map((c) => c.name).join(", ");
   const briefing = speakable([
-    `আসসালামু আলাইকুম ${shop.ownerName}।`,
+    L(`আসসালামু আলাইকুম ${shop.ownerName}।`, `Hello ${shop.ownerName}.`),
     d.todayCredit || d.todayCollected
-      ? `আজ এখন পর্যন্ত ${formatTaka(d.todayCredit)} বাকি দিয়েছেন আর ${formatTaka(d.todayCollected)} আদায় হয়েছে।`
-      : "আজ এখনো কোনো লেনদেন লেখা হয়নি।",
-    `বাজারে মোট পাওনা ${formatTaka(d.totalDue)}।`,
+      ? L(`আজ এখন পর্যন্ত ${formatTaka(d.todayCredit)} বাকি দিয়েছেন আর ${formatTaka(d.todayCollected)} আদায় হয়েছে।`, `Today so far you gave ${formatTaka(d.todayCredit)} on credit and collected ${formatTaka(d.todayCollected)}.`)
+      : L("আজ এখনো কোনো লেনদেন লেখা হয়নি।", "No transactions recorded today yet."),
+    L(`বাজারে মোট পাওনা ${formatTaka(d.totalDue)}।`, `Customers owe you ${formatTaka(d.totalDue)} in total.`),
     d.followUps.length
-      ? `আজ তাগাদা দেওয়া দরকার ${d.followUps.slice(0, 3).map((c) => c.name).join(", ")}${d.followUps.length > 3 ? " সহ আরও কয়েকজনকে" : "-কে"}।`
-      : "কোনো ঝুঁকিপূর্ণ বাকি নেই।",
+      ? L(`আজ তাগাদা দেওয়া দরকার ${names}${d.followUps.length > 3 ? " সহ আরও কয়েকজনকে" : "-কে"}।`, `Follow up today with ${names}${d.followUps.length > 3 ? " and a few others" : ""}.`)
+      : L("কোনো ঝুঁকিপূর্ণ বাকি নেই।", "No risky dues."),
   ]);
 
   return (
@@ -35,29 +39,29 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       <section aria-labelledby="hello" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 id="hello" className="text-2xl font-bold">
-            {sp.welcome ? "স্বাগতম" : "আসসালামু আলাইকুম"}, {shop.ownerName}
+            {sp.welcome ? L("স্বাগতম", "Welcome") : L("আসসালামু আলাইকুম", "Hello")}, {shop.ownerName}
           </h1>
-          <p className="text-muted">আজকের হিসাব এক নজরে</p>
+          <p className="text-muted">{L("আজকের হিসাব এক নজরে", "Today at a glance")}</p>
         </div>
-        <SpeakButton text={briefing} label="🔊 আজকের হিসাব শুনুন" />
+        <SpeakButton text={briefing} label={L("🔊 আজকের হিসাব শুনুন", "🔊 Hear today's summary")} />
       </section>
 
       {shop.isDemo && <DemoTour />}
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-6">
-      <section aria-label="মোট হিসাব" className="grid grid-cols-2 gap-3">
+      <section aria-label={L("মোট হিসাব", "Totals")} className="grid grid-cols-2 gap-3">
         <div className="card col-span-2 bg-brand p-5 text-white">
-          <p className="text-rose-100">বাজারে মোট পাওনা</p>
+          <p className="text-white">{L("বাজারে মোট পাওনা", "Total receivable")}</p>
           <p className="mt-1 text-4xl font-bold tabular-nums">
             <Money amount={d.totalDue} />
           </p>
-          <p className="mt-1 text-rose-100">{toBanglaDigits(d.customersWithDue)} জন কাস্টমারের কাছে</p>
+          <p className="mt-1 text-white">{L(`${n(d.customersWithDue)} জন কাস্টমারের কাছে`, `from ${d.customersWithDue} customers`)}</p>
         </div>
-        <StatCard label="আজ বাকি দিয়েছেন" value={<Money amount={d.todayCredit} tone="credit" />} tone="credit" />
-        <StatCard label="আজ আদায় হয়েছে" value={<Money amount={d.todayCollected} tone="payment" />} tone="payment" />
-        <StatCard label="এই মাসে বাকি" value={<Money amount={d.monthCredit} />} />
-        <StatCard label="এই মাসে আদায়" value={<Money amount={d.monthCollected} />} />
+        <StatCard label={L("আজ বাকি দিয়েছেন", "Credit given today")} value={<Money amount={d.todayCredit} tone="credit" />} tone="credit" />
+        <StatCard label={L("আজ আদায় হয়েছে", "Collected today")} value={<Money amount={d.todayCollected} tone="payment" />} tone="payment" />
+        <StatCard label={L("এই মাসে বাকি", "Credit this month")} value={<Money amount={d.monthCredit} />} />
+        <StatCard label={L("এই মাসে আদায়", "Collected this month")} value={<Money amount={d.monthCollected} />} />
       </section>
 
       <VoiceEntryCard />
@@ -68,10 +72,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
 
       <section aria-labelledby="followups">
         <div className="mb-2 flex items-end justify-between">
-          <h2 id="followups" className="text-xl font-bold">আজ যাদের তাগাদা দেওয়া দরকার</h2>
+          <h2 id="followups" className="text-xl font-bold">{L("আজ যাদের তাগাদা দেওয়া দরকার", "Follow up today")}</h2>
         </div>
         {d.followUps.length === 0 ? (
-          <p className="card p-4 text-muted">🎉 কোনো ঝুঁকিপূর্ণ বাকি নেই।</p>
+          <p className="card p-4 text-muted">{L("🎉 কোনো ঝুঁকিপূর্ণ বাকি নেই।", "🎉 No risky dues.")}</p>
         ) : (
           <ul className="card divide-y divide-line">
             {d.followUps.map((c) => (
@@ -97,11 +101,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
 
       <section aria-labelledby="recent">
         <div className="mb-2 flex items-end justify-between">
-          <h2 id="recent" className="text-xl font-bold">সাম্প্রতিক লেনদেন</h2>
-          <Link href="/app/customers" className="text-sm font-medium text-brand underline">সব কাস্টমার</Link>
+          <h2 id="recent" className="text-xl font-bold">{L("সাম্প্রতিক লেনদেন", "Recent transactions")}</h2>
+          <Link href="/app/customers" className="text-sm font-medium text-brand underline">{L("সব কাস্টমার", "All customers")}</Link>
         </div>
         {d.recent.length === 0 ? (
-          <p className="card p-4 text-muted">এখনো কোনো লেনদেন নেই। নিচের 🎙️ বোতাম চেপে প্রথম হিসাব লিখুন।</p>
+          <p className="card p-4 text-muted">{L("এখনো কোনো লেনদেন নেই। নিচের 🎙️ বোতাম চেপে প্রথম হিসাব লিখুন।", "No transactions yet. Tap the 🎙️ button to record your first entry.")}</p>
         ) : (
           <ul className="card divide-y divide-line">
             {d.recent.map((t) => (
@@ -113,10 +117,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">
                       {t.customerName}
-                      {t.source === "voice" && <span className="ml-1 text-xs text-muted" title="ভয়েসে লেখা">🎙️</span>}
+                      {t.source === "voice" && <span className="ml-1 text-xs text-muted" title={L("ভয়েসে লেখা", "Recorded by voice")}>🎙️</span>}
                     </p>
                     <p className="truncate text-sm text-muted">
-                      {t.type === "credit" ? "বাকি" : "জমা"} · {sameDhakaDay(t.createdAt, now) ? formatTimeBn(t.createdAt) : formatShortDateBn(t.createdAt)}
+                      {t.type === "credit" ? L("বাকি", "Credit") : L("জমা", "Payment")} · {sameDhakaDay(t.createdAt, now) ? formatTimeBn(t.createdAt, lang) : formatShortDateBn(t.createdAt, lang)}
                       {t.note ? ` · ${t.note}` : ""}
                     </p>
                   </div>

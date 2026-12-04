@@ -1,27 +1,31 @@
-import { formatTaka } from "@/lib/bangla";
-import { RISK_LABEL_BN, type RiskLevel } from "@/lib/risk";
+"use client";
+
+import { RISK_LABEL_BN, RISK_LABEL_EN, type RiskLevel } from "@/lib/risk";
+import { useI18n } from "./prefs";
 
 export function Money({ amount, className = "", tone }: { amount: number; className?: string; tone?: "credit" | "payment" | "auto" | "plain" }) {
   const color =
     tone === "credit" ? "text-credit" : tone === "payment" ? "text-payment" : tone === "auto" ? (amount > 0 ? "text-credit" : "text-payment") : "";
-  return <span className={`tabular-nums font-semibold ${color} ${className}`}>{formatTaka(amount)}</span>;
+  const { taka } = useI18n();
+  return <span className={`tabular-nums font-semibold ${color} ${className}`}>{taka(amount)}</span>;
 }
 
 const RISK_STYLE: Record<RiskLevel, string> = {
   safe: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   watch: "bg-amber-50 text-amber-900 ring-amber-200",
-  risky: "bg-rose-50 text-rose-800 ring-rose-200",
+  risky: "bg-red-50 text-red-800 ring-red-200",
   new: "bg-sky-50 text-sky-800 ring-sky-200",
 };
 const RISK_ICON: Record<RiskLevel, string> = { safe: "●", watch: "▲", risky: "■", new: "◆" };
 
 /** Colour + shape + text so it is readable without colour vision. */
 export function RiskBadge({ level, score }: { level: RiskLevel; score?: number }) {
+  const { lang, L } = useI18n();
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ${RISK_STYLE[level]}`}>
       <span aria-hidden>{RISK_ICON[level]}</span>
-      {RISK_LABEL_BN[level]}
-      {score !== undefined && level !== "new" ? <span className="sr-only">, স্কোর {score}</span> : null}
+      {lang === "en" ? RISK_LABEL_EN[level] : RISK_LABEL_BN[level]}
+      {score !== undefined && level !== "new" ? <span className="sr-only">, {L("স্কোর", "score")} {score}</span> : null}
     </span>
   );
 }
@@ -49,17 +53,18 @@ export function StatCard({ label, value, hint, tone }: { label: string; value: R
 }
 
 export function Logo({ className = "" }: { className?: string }) {
+  const { L } = useI18n();
   return (
     <span className={`inline-flex items-center gap-2 font-bold ${className}`}>
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect x="3" y="4" width="22" height="25" rx="3" fill="#9f1239" />
+        <rect x="3" y="4" width="22" height="25" rx="3" fill="var(--brand)" />
         <rect x="7" y="9" width="12" height="2" rx="1" fill="#fde68a" />
         <rect x="7" y="14" width="9" height="2" rx="1" fill="#fde68a" />
-        <circle cx="24" cy="21" r="7" fill="#fff" stroke="#9f1239" strokeWidth="2" />
-        <rect x="22" y="16.5" width="4" height="6.5" rx="2" fill="#9f1239" />
-        <path d="M20.5 21.5a3.5 3.5 0 0 0 7 0" stroke="#9f1239" strokeWidth="1.5" fill="none" />
+        <circle cx="24" cy="21" r="7" fill="var(--surface)" stroke="var(--brand)" strokeWidth="2" />
+        <rect x="22" y="16.5" width="4" height="6.5" rx="2" fill="var(--brand)" />
+        <path d="M20.5 21.5a3.5 3.5 0 0 0 7 0" stroke="var(--brand)" strokeWidth="1.5" fill="none" />
       </svg>
-      <span className="text-xl">বাকিবন্ধু</span>
+      <span className="text-xl">{L("বাকিবন্ধু", "BakiBondhu")}</span>
     </span>
   );
 }

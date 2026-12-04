@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStatementByToken } from "@/lib/queries";
-import { formatTaka, toBanglaDigits } from "@/lib/bangla";
+import { getPrefs } from "@/lib/i18n-server";
+import { LangToggle } from "@/components/prefs";
 import { formatDateTimeBn } from "@/lib/time";
 import { Logo } from "@/components/ui";
 
-export const metadata: Metadata = { title: "আমার হিসাব", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { L } = await getPrefs();
+  return { title: L("আমার হিসাব", "My statement"), robots: { index: false, follow: false } };
+}
 
 export default async function StatementPage({ params }: PageProps<"/k/[token]">) {
   const { token } = await params;
@@ -13,29 +17,31 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
   const s = await getStatementByToken(token);
   if (!s) notFound();
   const recent = [...s.txns].reverse().slice(0, 50);
+  const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
   return (
     <main id="main" className="mx-auto max-w-lg space-y-4 px-4 py-6">
-      <div className="flex justify-center">
+      <div className="flex items-center justify-between">
         <Logo className="text-brand" />
+        <LangToggle />
       </div>
       <section className="card p-5 text-center">
         <p className="text-muted">{s.shopName}</p>
-        <h1 className="text-2xl font-bold">{s.customerName}-এর হিসাব</h1>
-        <p className="mt-3 text-muted">{s.balance > 0 ? "আপনার মোট বাকি" : "হিসাব"}</p>
-        <p className={`text-4xl font-bold ${s.balance > 0 ? "text-credit" : "text-payment"}`}>{s.balance > 0 ? formatTaka(s.balance) : "✓ সব শোধ"}</p>
+        <h1 className="text-2xl font-bold">{L(`${s.customerName}-এর হিসাব`, `${s.customerName}'s statement`)}</h1>
+        <p className="mt-3 text-muted">{s.balance > 0 ? L("আপনার মোট বাকি", "Your total due") : L("হিসাব", "Balance")}</p>
+        <p className={`text-4xl font-bold ${s.balance > 0 ? "text-credit" : "text-payment"}`}>{s.balance > 0 ? formatTaka(s.balance) : L("✓ সব শোধ", "✓ All paid")}</p>
         {s.balance > 0 && s.bkashNumber && (
           <p className="mt-3 rounded-lg bg-pink-50 p-3 text-pink-900">
-            বিকাশে পরিশোধ করুন (Send Money): <strong>{s.bkashNumber}</strong>
+            {L("বিকাশে পরিশোধ করুন (Send Money):", "Pay by bKash (Send Money):")} <strong>{s.bkashNumber}</strong>
           </p>
         )}
       </section>
-      <section className="card divide-y divide-line" aria-label="লেনদেন">
+      <section className="card divide-y divide-line" aria-label={L("লেনদেন", "Transactions")}>
         {recent.map((t) => (
           <div key={t.id} className="flex items-center justify-between p-4">
             <div>
-              <p className="font-medium">{t.type === "credit" ? "মাল নিয়েছেন (বাকি)" : "জমা দিয়েছেন"}</p>
+              <p className="font-medium">{t.type === "credit" ? L("মাল নিয়েছেন (বাকি)", "Goods on credit") : L("জমা দিয়েছেন", "You paid")}</p>
               <p className="text-sm text-muted">
-                {formatDateTimeBn(t.createdAt)}
+                {formatDateTimeBn(t.createdAt, lang)}
                 {t.note ? ` · ${t.note}` : ""}
               </p>
             </div>
@@ -44,7 +50,7 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
         ))}
       </section>
       <p className="text-center text-sm text-muted">
-        মোট {toBanglaDigits(s.txns.length)}টি লেনদেন · প্রশ্ন থাকলে দোকানে যোগাযোগ করুন: <a className="underline" href={`tel:${s.shopPhone}`}>{s.shopPhone}</a>
+        {L(`মোট ${toBanglaDigits(s.txns.length)}টি লেনদেন · প্রশ্ন থাকলে দোকানে যোগাযোগ করুন:`, `${s.txns.length} transactions in total · Questions? Contact the shop:`)} <a className="underline" href={`tel:${s.shopPhone}`}>{s.shopPhone}</a>
       </p>
     </main>
   );

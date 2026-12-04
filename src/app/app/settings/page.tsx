@@ -3,28 +3,42 @@ import { requireShop } from "@/lib/dal";
 import { SettingsForm } from "@/components/settings-form";
 import { VoiceSettings } from "@/components/voice-settings";
 import { logout } from "@/app/actions/auth";
+import { getPrefs } from "@/lib/i18n-server";
+import { LangToggle, ThemePicker } from "@/components/prefs";
 
-export const metadata: Metadata = { title: "সেটিংস" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { L } = await getPrefs();
+  return { title: L("সেটিংস", "Settings") };
+}
 
 export default async function SettingsPage() {
   const shop = await requireShop();
+  const { L } = await getPrefs();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-2xl font-bold">সেটিংস</h1>
+      <h1 className="text-2xl font-bold">{L("সেটিংস", "Settings")}</h1>
+      <section className="card space-y-4 p-5" aria-labelledby="look">
+        <h2 id="look" className="text-lg font-bold">{L("🎨 ভাষা আর থিম", "🎨 Language and theme")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted">{L("অ্যাপের ভাষা: বাংলা", "App language: English")}</p>
+          <LangToggle />
+        </div>
+        <ThemePicker />
+      </section>
       <div className="card p-5">
         <SettingsForm shop={{ name: shop.name, ownerName: shop.ownerName, bkashNumber: shop.bkashNumber }} />
       </div>
       <VoiceSettings />
       <div className="card space-y-2 p-5">
-        <h2 className="text-lg font-bold">📱 মোবাইলে অ্যাপ হিসেবে রাখুন</h2>
-        <p className="text-muted">Chrome-এর মেনু (⋮) থেকে &ldquo;Add to Home screen&rdquo; চাপুন। তারপর অ্যাপের মতো এক চাপে খুলবে, দুর্বল নেটেও।</p>
+        <h2 className="text-lg font-bold">{L("📱 মোবাইলে অ্যাপ হিসেবে রাখুন", "📱 Install on your phone")}</h2>
+        <p className="text-muted">{L("Chrome-এর মেনু (⋮) থেকে “Add to Home screen” চাপুন। তারপর অ্যাপের মতো এক চাপে খুলবে, দুর্বল নেটেও।", "In Chrome's menu (⋮) tap “Add to Home screen”. It then opens like an app in one tap, even on a weak network.")}</p>
       </div>
       <div className="card space-y-2 p-5">
-        <h2 className="text-lg font-bold">⌨️ শর্টকাট</h2>
-        <p className="text-muted">কম্পিউটারে <kbd className="rounded border bg-stone-100 px-1.5">v</kbd> চাপলে ভয়েস এন্ট্রি খুলবে।</p>
+        <h2 className="text-lg font-bold">{L("⌨️ শর্টকাট", "⌨️ Shortcut")}</h2>
+        <p className="text-muted">{L("কম্পিউটারে", "On a computer press")} <kbd className="rounded border bg-stone-100 px-1.5">v</kbd> {L("চাপলে ভয়েস এন্ট্রি খুলবে।", "to open voice entry.")}</p>
       </div>
       <form action={logout}>
-        <button className="btn-outline w-full">লগআউট</button>
+        <button className="btn-outline w-full">Logout</button>
       </form>
     </div>
   );

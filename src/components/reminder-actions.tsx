@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { logReminder } from "@/app/actions/ledger";
 import { smsLink, whatsappLink } from "@/lib/reminder";
+import { useI18n } from "./prefs";
 
 export function ReminderActions({
   customerId,
@@ -21,6 +22,7 @@ export function ReminderActions({
 }) {
   const [msg, setMsg] = useState(text);
   const [copied, setCopied] = useState<string | null>(null);
+  const { L } = useI18n();
 
   async function copy(value: string, label: string) {
     try {
@@ -34,8 +36,8 @@ export function ReminderActions({
 
   return (
     <div className="mt-3 space-y-3">
-      <label htmlFor="reminder-text" className="label">মেসেজ (চাইলে বদলাতে পারেন)</label>
-      <textarea id="reminder-text" value={msg} onChange={(e) => setMsg(e.target.value)} rows={5} className="w-full rounded-xl border border-stone-300 bg-white p-3" />
+      <label htmlFor="reminder-text" className="label">{L("মেসেজ (চাইলে বদলাতে পারেন)", "Message (in Bangla for the customer, edit if you like)")}</label>
+      <textarea id="reminder-text" value={msg} onChange={(e) => setMsg(e.target.value)} rows={5} className="w-full rounded-xl border border-stone-300 bg-surface p-3" />
       {phone ? (
         <div className="grid grid-cols-2 gap-2">
           <a
@@ -45,20 +47,20 @@ export function ReminderActions({
             onClick={() => logReminder(customerId, "whatsapp", balance)}
             className="btn bg-[#075E54] text-white hover:bg-[#054d45]"
           >
-            WhatsApp-এ পাঠান
+            {L("WhatsApp-এ পাঠান", "Send on WhatsApp")}
           </a>
           <a href={smsLink(phone, msg)} onClick={() => logReminder(customerId, "sms", balance)} className="btn-outline">
-            SMS পাঠান
+            {L("SMS পাঠান", "Send SMS")}
           </a>
         </div>
       ) : (
-        <p className="rounded-lg bg-amber-50 p-3 text-amber-900">রিমাইন্ডার পাঠাতে নিচে কাস্টমারের মোবাইল নম্বর যোগ করুন।</p>
+        <p className="rounded-lg bg-amber-50 p-3 text-amber-900">{L("রিমাইন্ডার পাঠাতে নিচে কাস্টমারের মোবাইল নম্বর যোগ করুন।", "Add the customer's mobile number below to send reminders.")}</p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => copy(msg, "msg")} className="btn-outline text-sm">{copied === "msg" ? "✓ কপি হয়েছে" : "মেসেজ কপি"}</button>
-        <button type="button" onClick={() => copy(statementUrl, "link")} className="btn-outline text-sm">{copied === "link" ? "✓ কপি হয়েছে" : "🔗 হিসাবের লিংক কপি"}</button>
+        <button type="button" onClick={() => copy(msg, "msg")} className="btn-outline text-sm">{copied === "msg" ? L("✓ কপি হয়েছে", "✓ Copied") : L("মেসেজ কপি", "Copy message")}</button>
+        <button type="button" onClick={() => copy(statementUrl, "link")} className="btn-outline text-sm">{copied === "link" ? L("✓ কপি হয়েছে", "✓ Copied") : L("🔗 হিসাবের লিংক কপি", "🔗 Copy statement link")}</button>
       </div>
-      {lastReminder && <p className="text-sm text-muted">শেষ তাগাদা: {lastReminder}</p>}
+      {lastReminder && <p className="text-sm text-muted">{L("শেষ তাগাদা:", "Last reminder:")} {lastReminder}</p>}
     </div>
   );
 }
