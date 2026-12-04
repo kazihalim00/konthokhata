@@ -46,6 +46,7 @@ Then it helps the shop **get the money back**:
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
 ### Accessibility & UX choices
+- **Bangla / English switch** (cookie-based, server-rendered, no flash) and **5 themes**: Halkhata Red, Night, Ocean Blue, Green Field and High Contrast. All pages pass axe-core WCAG A/AA in every theme and both languages. Reminder messages to customers stay in Bangla.
 - Bangla-first interface, Noto Sans Bengali + Anek Bangla fonts, 17px base size, 48px touch targets.
 - Risk levels use **colour + shape + text** (● নিরাপদ, ▲ সতর্ক থাকুন, ■ ঝুঁকিপূর্ণ), so they work without colour vision.
 - Semantic HTML, labelled form controls, `aria-live` status messages, skip link, visible focus ring, `prefers-reduced-motion` respected.
