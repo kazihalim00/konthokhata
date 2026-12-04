@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireShop } from "@/lib/dal";
 import { getDashboard } from "@/lib/queries";
+import { TrendChart } from "@/components/trend-chart";
 import { Avatar, Money, RiskBadge, StatCard } from "@/components/ui";
 import { toBanglaDigits } from "@/lib/bangla";
 import { formatTimeBn, formatShortDateBn, sameDhakaDay } from "@/lib/time";
@@ -60,6 +61,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       </section>
 
       <VoiceEntryCard />
+
+      <TrendChart days={d.trend} />
       </div>
       <div className="space-y-6">
 

@@ -7,6 +7,7 @@ import { getOrigin } from "@/lib/origin";
 import { Avatar, Money, RiskBadge } from "@/components/ui";
 import { AddEntryForm } from "@/components/add-entry-form";
 import { ReminderActions } from "@/components/reminder-actions";
+import { InstallmentPlanner } from "@/components/installment-planner";
 import { DeleteTxnButton } from "@/components/delete-txn-button";
 import { CustomerForm } from "@/components/customer-form";
 import { deleteCustomer } from "@/app/actions/ledger";
@@ -73,6 +74,19 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
             lastReminder={lastReminder ? relativeDaysBn(daysSince(lastReminder.createdAt)) : null}
           />
         </section>
+      )}
+
+      {balance >= 200 && (
+        <InstallmentPlanner
+          customerId={customer.id}
+          customerName={customer.name}
+          shopName={shop.name}
+          balance={balance}
+          phone={customer.phone}
+          bkashNumber={shop.bkashNumber}
+          startIso={new Date().toISOString().slice(0, 10) + "T06:00:00.000Z"}
+          suggested={risk.level === "risky" || risk.level === "watch"}
+        />
       )}
 
       </div>

@@ -1,3 +1,4 @@
+import { buildDailyTrend } from "./trend";
 import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -93,6 +94,7 @@ export async function getDashboard(shopId: string) {
     todayCollected: today.filter((t) => t.type === "payment").reduce((s, t) => s + t.amount, 0),
     followUps,
     recent,
+    trend: buildDailyTrend(monthTxns, now, 14),
   };
 }
 
