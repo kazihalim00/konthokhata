@@ -96,8 +96,7 @@ Voice input needs Chrome/Edge (desktop or Android). Other browsers fall back to 
 1. Import the repo in Vercel.
 2. Add a Postgres database (Vercel Marketplace → Neon) so `DATABASE_URL` is set.
 3. Add env vars `SESSION_SECRET` (random 32+ chars) and `CRON_SECRET`.
-4. Build command `npm run vercel-build` (runs migrations, then builds).
-5. Seed once: `DATABASE_URL=… npm run db:seed`.
+4. Vercel runs `npm run vercel-build` automatically: migrations, then a fresh demo shop, then the Next.js build.
 
 ## Honest status: what is not finished
 
