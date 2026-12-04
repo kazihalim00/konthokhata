@@ -65,13 +65,13 @@ export function VoiceSettings() {
 
       {loaded && !hasNeural && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-          মানুষের মতো স্বাভাবিক কণ্ঠ (নাবনিতা/প্রদীপ) চালু নেই। এখন এই ডিভাইসের ভয়েস ব্যবহার হচ্ছে। Microsoft Edge ব্রাউজারে এগুলো বিনামূল্যে পাওয়া যায়।
+          মানুষের মতো AI কণ্ঠ এখনো চালু হয়নি, তাই এই ডিভাইসের ভয়েস ব্যবহার হচ্ছে। Microsoft Edge ব্রাউজারে বাংলাদেশি নাবনিতা আর প্রদীপের কণ্ঠ বিনামূল্যে পাওয়া যায়।
         </p>
       )}
 
       <fieldset className="space-y-2">
         <legend className="sr-only">কণ্ঠ বেছে নিন</legend>
-        {[{ id: "auto", label: hasNeural ? "স্বয়ংক্রিয় (নাবনিতা)" : "স্বয়ংক্রিয় (সেরা ভয়েস)", kind: "neural" as const }, ...options].map((o) => (
+        {[{ id: "auto", label: hasNeural ? `স্বয়ংক্রিয় (${options[0].label.split(" (")[0]})` : "স্বয়ংক্রিয় (সেরা ভয়েস)", kind: "neural" as const }, ...options].map((o) => (
           <div key={o.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 ${prefs.voice === o.id ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
             <input
               type="radio"

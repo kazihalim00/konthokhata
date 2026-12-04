@@ -40,7 +40,7 @@ Then it helps the shop **get the money back**:
 | 💬 One-tap WhatsApp / SMS reminder | Polite (or firm, for long-overdue) Bangla message with the amount, the shop's bKash number and a statement link. Logged so you know when you last reminded. |
 | 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
 | 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
-| 🗣️ Natural Bangla voice | Spoken confirmations, a daily "আজকের হিসাব শুনুন" briefing and the monthly summary use natural neural voices (Azure bn-BD Nabanita / Pradeep) when configured, otherwise the device's Bangla voices. Users pick a voice, preview it and set the speed. |
+| 🗣️ Natural Bangla voice | Spoken confirmations, a daily "আজকের হিসাব শুনুন" briefing and the monthly summary use natural AI voices when configured: **Google Gemini TTS** (free API key) and/or **Azure Neural TTS** (Bangladeshi bn-BD Nabanita / Pradeep), otherwise the device's Bangla voices. Users pick a voice, preview it and set the speed. |
 | 📋 Dashboard | Total receivable, today's and this month's credit vs collection, "who to follow up today" list sorted by risk. |
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
@@ -58,7 +58,7 @@ Then it helps the shop **get the money back**:
 - **Next.js 16** (App Router, Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
-- Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via Azure Neural TTS (`/api/tts`, optional `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`) with device-voice fallback; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
+- Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via `/api/tts` using Gemini TTS (`GEMINI_API_KEY`) or Azure Neural TTS (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), with automatic fallback to the device's Bangla voice; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
 - Tests: **Vitest** unit tests (parser, numbers, risk score, summary, phone, reminders) + automated axe-core accessibility audit (0 WCAG A/AA violations on all pages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
