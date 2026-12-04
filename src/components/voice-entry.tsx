@@ -3,40 +3,38 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { commitVoiceEntry } from "@/app/actions/ledger";
-import { matchCustomers, parseEntry, type ParsedEntry } from "@/lib/parser";
+import { matchCustomers, parseEntries, type ParsedEntry } from "@/lib/parser";
 import { enqueue, newClientRef } from "@/lib/offline-queue";
 import { useCustomers } from "./customers-context";
 
-interface VoiceParseResult {
+interface Draft {
   parsed: ParsedEntry;
   matches: { id: string; name: string; score: number }[];
+  customerChoice: string; // customer id or "new"
+  newName: string;
+  type: "credit" | "payment";
+  amount: string;
+  note: string;
 }
-import { formatTaka } from "@/lib/bangla";
+import { formatTaka, toBanglaDigits } from "@/lib/bangla";
 import { getRecognition, speak, type SpeechRecognitionLike } from "./speech";
 
 type Phase = "idle" | "listening" | "confirm" | "saved";
 
 const noopSubscribe = () => () => {};
 
-const EXAMPLES = ["করিম ভাই ৫০০ টাকা বাকি নিল", "রহিমা আপা দেড় হাজার টাকা জমা দিল", "সুমন ২ কেজি চাল ১৪০ টাকা বাকি", "হাসান বিকাশে ১২০০ টাকা দিয়েছে"];
+const EXAMPLES = ["করিম ভাই ৫০০ টাকা বাকি নিল", "জামাল ৩০০ বাকি আর হাসান ১০০০ জমা দিল", "রহিমা আপা দেড় হাজার টাকা জমা দিল", "সুমন ২ কেজি চাল ১৪০ টাকা বাকি", "হাসান বিকাশে ১২০০ টাকা দিয়েছে"];
 
 export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => void; autoStart?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [transcript, setTranscript] = useState("");
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<VoiceParseResult | null>(null);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const browserSupports = useSyncExternalStore(noopSubscribe, () => !!getRecognition(), () => null);
   const [blocked, setBlocked] = useState(false);
   const supported = blocked ? false : browserSupports;
   const [saved, setSaved] = useState<{ customerId: string | null; text: string } | null>(null);
-
-  // editable confirmation state
-  const [customerChoice, setCustomerChoice] = useState<string>(""); // id or "new"
-  const [newName, setNewName] = useState("");
-  const [type, setType] = useState<"credit" | "payment">("credit");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const customers = useCustomers();
@@ -87,55 +85,73 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     setError(null);
     setTranscript(text);
     // Parsing runs in the browser: instant, and works offline.
-    const parsed = parseEntry(text.slice(0, 300));
-    const matches = parsed.name ? matchCustomers(parsed.name, customers, 4).map((m) => ({ id: m.customer.id, name: m.customer.name, score: m.score })) : [];
-    const r = { parsed, matches };
-    setResult(r);
-    const best = r.matches[0];
-    setCustomerChoice(best && best.score >= 0.75 ? best.id : r.parsed.name ? "new" : best?.id ?? "");
-    setNewName(r.parsed.name ?? "");
-    setType(r.parsed.type ?? "credit");
-    setAmount(r.parsed.amount ? String(r.parsed.amount) : "");
-    setNote(r.parsed.note ?? "");
+    const next = parseEntries(text.slice(0, 400)).map((parsed): Draft => {
+      const matches = parsed.name ? matchCustomers(parsed.name, customers, 4).map((m) => ({ id: m.customer.id, name: m.customer.name, score: m.score })) : [];
+      const best = matches[0];
+      return {
+        parsed,
+        matches,
+        customerChoice: best && best.score >= 0.75 ? best.id : parsed.name ? "new" : best?.id ?? "",
+        newName: parsed.name ?? "",
+        type: parsed.type ?? "credit",
+        amount: parsed.amount ? String(parsed.amount) : "",
+        note: parsed.note ?? "",
+      };
+    });
+    setDrafts(next);
     setPhase("confirm");
   }
 
+  function updateDraft(i: number, patch: Partial<Draft>) {
+    setDrafts((ds) => ds.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  }
+
   function save() {
-    const amt = Number(amount);
-    if (!amt || amt <= 0) return setError("টাকার পরিমাণ দিন");
-    if (!customerChoice) return setError("কাস্টমার বেছে নিন");
-    if (customerChoice === "new" && !newName.trim()) return setError("নতুন কাস্টমারের নাম দিন");
+    for (const [i, d] of drafts.entries()) {
+      const label = drafts.length > 1 ? `${toBanglaDigits(i + 1)} নম্বর এন্ট্রিতে ` : "";
+      if (!Number(d.amount)) return setError(`${label}টাকার পরিমাণ দিন`);
+      if (!d.customerChoice) return setError(`${label}কাস্টমার বেছে নিন`);
+      if (d.customerChoice === "new" && !d.newName.trim()) return setError(`${label}নতুন কাস্টমারের নাম দিন`);
+    }
     setError(null);
-    const name = customerChoice === "new" ? newName.trim() : result?.matches.find((m) => m.id === customerChoice)?.name ?? "";
-    const entry = {
-      customerId: customerChoice === "new" ? undefined : customerChoice,
-      newCustomerName: customerChoice === "new" ? newName.trim() : undefined,
-      type,
-      amount: Math.round(amt),
-      note: note.trim() || null,
-      clientRef: newClientRef(),
-      createdAt: new Date().toISOString(),
-    };
+    const entries = drafts.map((d) => ({
+      name: d.customerChoice === "new" ? d.newName.trim() : d.matches.find((m) => m.id === d.customerChoice)?.name ?? "",
+      payload: {
+        customerId: d.customerChoice === "new" ? undefined : d.customerChoice,
+        newCustomerName: d.customerChoice === "new" ? d.newName.trim() : undefined,
+        type: d.type,
+        amount: Math.round(Number(d.amount)),
+        note: d.note.trim() || null,
+        clientRef: newClientRef(),
+        createdAt: new Date().toISOString(),
+      },
+    }));
+    const sentence = (e: (typeof entries)[number]) => `${e.name}-এর নামে ${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "বাকি" : "জমা"}`;
     const done = (customerId: string | null, offline: boolean) => {
-      const text = `${name}-এর নামে ${formatTaka(amt)} ${type === "credit" ? "বাকি" : "জমা"} ${offline ? "ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।" : "লেখা হলো।"}`;
-      setSaved({ customerId, text });
+      const text = `${entries.map(sentence).join(", ")} ${offline ? "ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।" : "লেখা হলো।"}`;
+      setSaved({ customerId: entries.length === 1 ? customerId : null, text });
       setPhase("saved");
-      void speak(text.replace(/৳([০-৯,]+)/, "$1 টাকা"));
+      void speak(text.replace(/৳([০-৯,]+)/g, "$1 টাকা"));
     };
+    const queueAll = () => entries.forEach((e) => enqueue({ ...e.payload, customerName: e.name }));
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      enqueue({ ...entry, customerName: name });
+      queueAll();
       return done(null, true);
     }
     startTransition(async () => {
-      try {
-        const res = await commitVoiceEntry(entry);
-        if (!res.ok) return setError(res.error);
-        done(res.id!, false);
-      } catch {
-        // network dropped mid-request: keep it safely on the phone
-        enqueue({ ...entry, customerName: name });
-        done(null, true);
+      let lastId: string | null = null;
+      for (const [i, e] of entries.entries()) {
+        try {
+          const res = await commitVoiceEntry(e.payload);
+          if (!res.ok) return setError(res.error);
+          lastId = res.id ?? null;
+        } catch {
+          // network dropped mid-request: keep the rest safely on the phone
+          entries.slice(i).forEach((r) => enqueue({ ...r.payload, customerName: r.name }));
+          return done(null, true);
+        }
       }
+      done(lastId, false);
     });
   }
 
@@ -143,7 +159,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     setPhase("idle");
     setTranscript("");
     setTyped("");
-    setResult(null);
+    setDrafts([]);
     setSaved(null);
     setError(null);
   }
@@ -195,70 +211,25 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
         </>
       )}
 
-      {phase === "confirm" && result && (
+      {phase === "confirm" && drafts.length > 0 && (
         <div className="space-y-4">
           <p className="rounded-xl bg-stone-100 px-4 py-2">
             <span className="text-sm text-muted">আপনি বলেছেন: </span>&ldquo;{transcript}&rdquo;
           </p>
-          {result.parsed.confidence < 1 && (
-            <p className="rounded-lg bg-amber-50 p-3 text-amber-900" role="status">
-              কিছু অংশ নিশ্চিত হতে পারিনি, নিচে মিলিয়ে নিন।
+          {drafts.length > 1 && (
+            <p className="rounded-lg bg-sky-50 p-3 text-sky-900" role="status">
+              এক বাক্যে {toBanglaDigits(drafts.length)}টি হিসাব পাওয়া গেছে। মিলিয়ে নিয়ে একসাথে লিখুন।
             </p>
           )}
-
-          <fieldset>
-            <legend className="label">কাস্টমার</legend>
-            <div className="space-y-2">
-              {result.matches.map((m) => (
-                <label key={m.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${customerChoice === m.id ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
-                  <input type="radio" name="cust" value={m.id} checked={customerChoice === m.id} onChange={() => setCustomerChoice(m.id)} className="size-5 accent-brand" />
-                  <span className="font-medium">{m.name}</span>
-                  {m.score >= 0.9 && <span className="ml-auto text-xs text-emerald-700">মিলেছে</span>}
-                </label>
-              ))}
-              <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${customerChoice === "new" ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
-                <input type="radio" name="cust" value="new" checked={customerChoice === "new"} onChange={() => setCustomerChoice("new")} className="size-5 accent-brand" />
-                <span>নতুন কাস্টমার:</span>
-                <input
-                  aria-label="নতুন কাস্টমারের নাম"
-                  value={newName}
-                  onFocus={() => setCustomerChoice("new")}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="min-w-0 flex-1 border-b border-stone-300 bg-transparent py-1 outline-none"
-                  placeholder="নাম"
-                />
-              </label>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend className="label">ধরন</legend>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={type === "credit"} onClick={() => setType("credit")} className={`btn border ${type === "credit" ? "border-credit bg-credit text-white" : "border-line bg-white"}`}>
-                বাকি দিলাম
-              </button>
-              <button type="button" aria-pressed={type === "payment"} onClick={() => setType("payment")} className={`btn border ${type === "payment" ? "border-payment bg-payment text-white" : "border-line bg-white"}`}>
-                জমা পেলাম
-              </button>
-            </div>
-          </fieldset>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="v-amount" className="label">টাকা</label>
-              <input id="v-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} className="input text-xl font-semibold" />
-              {amount && <p className="mt-1 text-sm text-muted">{formatTaka(Number(amount))}</p>}
-            </div>
-            <div>
-              <label htmlFor="v-note" className="label">নোট</label>
-              <input id="v-note" value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder="ঐচ্ছিক" />
-            </div>
-          </div>
-
+          {drafts.map((d, i) => (
+            <DraftEditor key={i} index={i} total={drafts.length} draft={d} onChange={(patch) => updateDraft(i, patch)} />
+          ))}
           {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-credit">{error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={reset} className="btn-outline">আবার বলুন</button>
-            <button type="button" onClick={save} disabled={pending} className="btn-primary">{pending ? "লেখা হচ্ছে..." : "✓ খাতায় লিখুন"}</button>
+            <button type="button" onClick={save} disabled={pending} className="btn-primary">
+              {pending ? "লেখা হচ্ছে..." : drafts.length > 1 ? `✓ ${toBanglaDigits(drafts.length)}টি লিখুন` : "✓ খাতায় লিখুন"}
+            </button>
           </div>
         </div>
       )}
@@ -279,6 +250,66 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       )}
 
       {error && phase !== "confirm" && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-center text-credit">{error}</p>}
+    </div>
+  );
+}
+
+function DraftEditor({ draft, index, total, onChange }: { draft: Draft; index: number; total: number; onChange: (patch: Partial<Draft>) => void }) {
+  const id = `d${index}`;
+  return (
+    <div className={total > 1 ? "space-y-3 rounded-2xl border border-line bg-white p-4" : "space-y-4"}>
+      {total > 1 && <p className="text-sm font-semibold text-muted">এন্ট্রি {toBanglaDigits(index + 1)}</p>}
+      {draft.parsed.confidence < 1 && (
+        <p className="rounded-lg bg-amber-50 p-3 text-amber-900" role="status">
+          কিছু অংশ নিশ্চিত হতে পারিনি, নিচে মিলিয়ে নিন।
+        </p>
+      )}
+      <fieldset>
+        <legend className="label">কাস্টমার</legend>
+        <div className="space-y-2">
+          {draft.matches.map((m) => (
+            <label key={m.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === m.id ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
+              <input type="radio" name={`${id}-cust`} value={m.id} checked={draft.customerChoice === m.id} onChange={() => onChange({ customerChoice: m.id })} className="size-5 accent-brand" />
+              <span className="font-medium">{m.name}</span>
+              {m.score >= 0.9 && <span className="ml-auto text-xs text-emerald-700">মিলেছে</span>}
+            </label>
+          ))}
+          <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === "new" ? "border-brand bg-rose-50" : "border-line bg-white"}`}>
+            <input type="radio" name={`${id}-cust`} value="new" checked={draft.customerChoice === "new"} onChange={() => onChange({ customerChoice: "new" })} className="size-5 accent-brand" />
+            <span>নতুন কাস্টমার:</span>
+            <input
+              aria-label="নতুন কাস্টমারের নাম"
+              value={draft.newName}
+              onFocus={() => onChange({ customerChoice: "new" })}
+              onChange={(e) => onChange({ newName: e.target.value })}
+              className="min-w-0 flex-1 border-b border-stone-300 bg-transparent py-1 outline-none"
+              placeholder="নাম"
+            />
+          </label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="label">ধরন</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" aria-pressed={draft.type === "credit"} onClick={() => onChange({ type: "credit" })} className={`btn border ${draft.type === "credit" ? "border-credit bg-credit text-white" : "border-line bg-white"}`}>
+            বাকি দিলাম
+          </button>
+          <button type="button" aria-pressed={draft.type === "payment"} onClick={() => onChange({ type: "payment" })} className={`btn border ${draft.type === "payment" ? "border-payment bg-payment text-white" : "border-line bg-white"}`}>
+            জমা পেলাম
+          </button>
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${id}-amount`} className="label">টাকা</label>
+          <input id={`${id}-amount`} inputMode="numeric" value={draft.amount} onChange={(e) => onChange({ amount: e.target.value.replace(/[^\d]/g, "") })} className="input text-xl font-semibold" />
+          {draft.amount && <p className="mt-1 text-sm text-muted">{formatTaka(Number(draft.amount))}</p>}
+        </div>
+        <div>
+          <label htmlFor={`${id}-note`} className="label">নোট</label>
+          <input id={`${id}-note`} value={draft.note} onChange={(e) => onChange({ note: e.target.value })} className="input" placeholder="ঐচ্ছিক" />
+        </div>
+      </div>
     </div>
   );
 }

@@ -94,3 +94,21 @@ describe("unicode variants of য়", () => {
     expect(parseEntry(`করিম ৩০০ টাকা দি${y}েছে`).type).toBe("payment");
   });
 });
+
+import { parseEntries } from "../src/lib/parser";
+describe("parseEntries", () => {
+  it("splits two entries joined by আর", () => {
+    const r = parseEntries("করিম ভাই ৫০০ টাকা বাকি নিল আর রহিমা আপা ২০০ টাকা জমা দিল");
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ name: "করিম", amount: 500, type: "credit" });
+    expect(r[1]).toMatchObject({ name: "রহিমা", amount: 200, type: "payment" });
+  });
+  it("keeps one entry when only one part has an amount", () => {
+    const r = parseEntries("করিম ভাই, ৫০০ টাকা বাকি");
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ name: "করিম", amount: 500 });
+  });
+  it("comma separated list", () => {
+    expect(parseEntries("জামাল ৩০০ বাকি, সুমন ১৫০ বাকি, হাসান ১০০০ জমা")).toHaveLength(3);
+  });
+});

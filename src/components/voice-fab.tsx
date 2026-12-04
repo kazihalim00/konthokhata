@@ -58,7 +58,7 @@ export function VoiceFab({ variant = "fab" }: { variant?: "fab" | "wide" }) {
         ref={ref}
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === ref.current && setOpen(false)}
-        className="m-0 mt-auto w-full max-w-none rounded-t-3xl bg-paper p-0 backdrop:bg-black/50 sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-paper p-0 backdrop:bg-black/50 sm:m-auto sm:max-w-lg sm:rounded-3xl"
         aria-labelledby="voice-title"
       >
         <div className="p-5">

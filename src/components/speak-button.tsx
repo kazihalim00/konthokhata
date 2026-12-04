@@ -5,7 +5,7 @@ import { canSpeak, speak, stopSpeaking } from "./speech";
 
 const noopSubscribe = () => () => {};
 
-export function SpeakButton({ text }: { text: string }) {
+export function SpeakButton({ text, label = "🔊 শুনুন" }: { text: string; label?: string }) {
   const [speaking, setSpeaking] = useState(false);
   const available = useSyncExternalStore(noopSubscribe, canSpeak, () => false);
   const [noBangla, setNoBangla] = useState(false);
@@ -30,7 +30,7 @@ export function SpeakButton({ text }: { text: string }) {
         className="btn-outline min-h-10 px-3 text-sm"
         aria-pressed={speaking}
       >
-        {speaking ? "⏹ থামান" : "🔊 শুনুন"}
+        {speaking ? "⏹ থামান" : label}
       </button>
       {noBangla && <span className="mt-1 text-xs text-muted">এই ডিভাইসে বাংলা ভয়েস নেই, সেটিংস দেখুন</span>}
     </div>

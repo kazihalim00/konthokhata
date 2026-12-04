@@ -35,11 +35,12 @@ Then it helps the shop **get the money back**:
 
 | Feature | What it does |
 |---|---|
-| 🎙️ Bangla voice entry | Understands names with honorifics (ভাই, আপা, চাচা), possessives (জামালের), Bangla digits, number **words** (পাঁচশো, দেড় হাজার, আড়াইশো), Banglish ("jamal 300 baki") and intent (বাকি / জমা / শোধ / বিকাশে দিল). Fuzzy-matches existing customers. Always shows a confirmation card before saving. Works with typing too. |
+| 🎙️ Bangla voice entry | Understands names with honorifics (ভাই, আপা, চাচা), possessives (জামালের), Bangla digits, number **words** (পাঁচশো, দেড় হাজার, আড়াইশো), Banglish ("jamal 300 baki") and intent (বাকি / জমা / শোধ / বিকাশে দিল). Several entries in one sentence ("জামাল ৩০০ বাকি আর হাসান ১০০০ জমা দিল"). Fuzzy-matches existing customers. Always shows a confirmation card before saving. Works with typing too. |
 | 🛡️ Explainable credit-risk score | For each customer: ভরসা স্কোর (0–100), the reasons in plain Bangla ("৯০ দিনের পুরনো বাকি এখনো শোধ হয়নি", "সাধারণত ৫ দিনের মধ্যে শোধ করেন") and a **suggested credit limit**. FIFO repayment analysis, no black box. |
 | 💬 One-tap WhatsApp / SMS reminder | Polite (or firm, for long-overdue) Bangla message with the amount, the shop's bKash number and a statement link. Logged so you know when you last reminded. |
 | 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
 | 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
+| 🗣️ Natural Bangla voice | Spoken confirmations, a daily "আজকের হিসাব শুনুন" briefing and the monthly summary use natural neural voices (Azure bn-BD Nabanita / Pradeep) when configured, otherwise the device's Bangla voices. Users pick a voice, preview it and set the speed. |
 | 📋 Dashboard | Total receivable, today's and this month's credit vs collection, "who to follow up today" list sorted by risk. |
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
@@ -49,14 +50,15 @@ Then it helps the shop **get the money back**:
 - Semantic HTML, labelled form controls, `aria-live` status messages, skip link, visible focus ring, `prefers-reduced-motion` respected.
 - No browser `confirm()` dialogs: destructive actions use an inline two-step button.
 - Times are shown the Bangladeshi way ("সকাল ৯:০৫"), money with Bangla digits and lakh grouping (৳১২,৩৪,৫৬৭), all computed in Asia/Dhaka time even though the server runs in UTC.
-- Keyboard shortcut **v** opens voice entry on desktop.
+- Responsive: bottom navigation on phones, sidebar and two-column layout on laptops. Keyboard shortcut **v** opens voice entry on desktop.
+- A dismissible 1-minute guided tour on the demo shop.
 
 ## Tech stack
 
 - **Next.js 16** (App Router, Server Components, Server Actions), React 19, TypeScript, Tailwind CSS 4
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
-- Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text and text-to-speech; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
+- Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via Azure Neural TTS (`/api/tts`, optional `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`) with device-voice fallback; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
 - Tests: **Vitest** unit tests (parser, numbers, risk score, summary, phone, reminders) + automated axe-core accessibility audit (0 WCAG A/AA violations on all pages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
@@ -108,7 +110,7 @@ Voice input needs Chrome/Edge (desktop or Android). Other browsers fall back to 
 ## Honest status: what is not finished
 
 - **Voice recognition depends on the browser.** It uses Google's speech service inside Chrome/Edge; Firefox and some iPhone browsers have no Bangla speech input, so users type instead. Accuracy drops in very noisy shops.
-- **The parser is rule-based.** It handles common shop phrases (tested), but unusual sentences may need correction on the confirmation card. Multiple entries in one sentence are not supported yet.
+- **The parser is rule-based.** It handles common shop phrases (tested), but unusual sentences may need correction on the confirmation card. Several entries in one sentence work when each part has its own amount.
 - **Reminders open WhatsApp/SMS on the shopkeeper's phone**; they are not sent automatically by a server (no paid SMS gateway yet).
 - **bKash is shown as a "Send Money" number**, not an integrated payment link (the bKash merchant API needs a business account).
 - **Offline:** voice entries are queued and synced, and pages you opened before load from cache. The manual entry form and adding/editing customers still need internet.

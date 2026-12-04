@@ -203,3 +203,24 @@ export function matchCustomers<T extends NamedCustomer>(query: string, customers
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
+
+// ---------- several entries in one sentence ----------
+
+const SPLIT_RE = /\s*(?:,|।|;|\n|\s(?:আর|এবং|আবার|তারপর|and|ar|aar)\s)\s*/i;
+
+/**
+ * "করিম ৫০০ বাকি আর রহিমা ২০০ জমা দিল" -> two entries.
+ * Only splits when every part has its own amount; otherwise returns one entry.
+ */
+export function parseEntries(input: string): ParsedEntry[] {
+  const parts = input.normalize("NFC").split(SPLIT_RE).map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const parsed = parts.map((p) => parseEntry(p));
+    const withAmount = parsed.filter((p) => p.amount);
+    if (withAmount.length > 1 && withAmount.length === parsed.filter((p) => p.name || p.amount).length) {
+      // a part like "জমা দিল" without its own type inherits nothing: keep it explicit for the user to check
+      return withAmount.slice(0, 5);
+    }
+  }
+  return [parseEntry(input)];
+}

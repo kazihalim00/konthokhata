@@ -6,6 +6,10 @@ import { Avatar, Money, RiskBadge, StatCard } from "@/components/ui";
 import { toBanglaDigits } from "@/lib/bangla";
 import { formatTimeBn, formatShortDateBn, sameDhakaDay } from "@/lib/time";
 import { VoiceEntryCard } from "@/components/voice-entry-card";
+import { SpeakButton } from "@/components/speak-button";
+import { DemoTour } from "@/components/demo-tour";
+import { formatTaka } from "@/lib/bangla";
+import { speakable } from "@/lib/summary";
 
 export const metadata: Metadata = { title: "হোম" };
 
@@ -14,15 +18,30 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   const sp = await searchParams;
   const d = await getDashboard(shop.id);
   const now = new Date();
+  const briefing = speakable([
+    `আসসালামু আলাইকুম ${shop.ownerName}।`,
+    d.todayCredit || d.todayCollected
+      ? `আজ এখন পর্যন্ত ${formatTaka(d.todayCredit)} বাকি দিয়েছেন আর ${formatTaka(d.todayCollected)} আদায় হয়েছে।`
+      : "আজ এখনো কোনো লেনদেন লেখা হয়নি।",
+    `বাজারে মোট পাওনা ${formatTaka(d.totalDue)}।`,
+    d.followUps.length
+      ? `আজ তাগাদা দেওয়া দরকার ${d.followUps.slice(0, 3).map((c) => c.name).join(", ")}${d.followUps.length > 3 ? " সহ আরও কয়েকজনকে" : "-কে"}।`
+      : "কোনো ঝুঁকিপূর্ণ বাকি নেই।",
+  ]);
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="hello">
-        <h1 id="hello" className="text-2xl font-bold">
-          {sp.welcome ? "স্বাগতম" : "আসসালামু আলাইকুম"}, {shop.ownerName}
-        </h1>
-        <p className="text-muted">আজকের হিসাব এক নজরে</p>
+      <section aria-labelledby="hello" className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 id="hello" className="text-2xl font-bold">
+            {sp.welcome ? "স্বাগতম" : "আসসালামু আলাইকুম"}, {shop.ownerName}
+          </h1>
+          <p className="text-muted">আজকের হিসাব এক নজরে</p>
+        </div>
+        <SpeakButton text={briefing} label="🔊 আজকের হিসাব শুনুন" />
       </section>
+
+      {shop.isDemo && <DemoTour />}
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-6">

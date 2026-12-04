@@ -1,0 +1,43 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
+
+const KEY = "bk:tour-hidden";
+const noop = () => () => {};
+
+/** A short guided checklist for first-time visitors of the demo shop (e.g. judges). */
+export function DemoTour() {
+  const hiddenStored = useSyncExternalStore(noop, () => localStorage.getItem(KEY) === "1", () => true);
+  const [hidden, setHidden] = useState(false);
+  if (hidden || hiddenStored) return null;
+  const steps = [
+    { text: "লাল 🎙️ বোতাম চাপুন, তারপর বলুন বা উদাহরণে চাপুন: “করিম ভাই ৫০০ টাকা বাকি নিল”", href: null },
+    { text: "এক বাক্যে দুটো হিসাব বলে দেখুন: “জামাল ৩০০ বাকি আর হাসান ১০০০ জমা দিল”", href: null },
+    { text: "সুমন আহমেদের পাতায় গিয়ে ঝুঁকি স্কোর আর WhatsApp তাগাদা দেখুন", href: "/app/customers" },
+    { text: "মাসের হিসাব খুলে 🔊 শুনুন চাপুন", href: "/app/summary" },
+    { text: "সেটিংস থেকে পছন্দের কণ্ঠ বেছে নিন", href: "/app/settings" },
+  ];
+  return (
+    <section aria-labelledby="tour" className="card border-sky-200 bg-sky-50/60 p-5">
+      <div className="flex items-start justify-between gap-2">
+        <h2 id="tour" className="text-lg font-bold">👋 ১ মিনিটে ঘুরে দেখুন</h2>
+        <button
+          type="button"
+          onClick={() => {
+            localStorage.setItem(KEY, "1");
+            setHidden(true);
+          }}
+          className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-white"
+        >
+          লুকান ✕
+        </button>
+      </div>
+      <ol className="mt-2 list-decimal space-y-1.5 pl-5">
+        {steps.map((s) => (
+          <li key={s.text}>{s.href ? <Link href={s.href} className="underline decoration-sky-300 underline-offset-4 hover:text-sky-900">{s.text}</Link> : s.text}</li>
+        ))}
+      </ol>
+    </section>
+  );
+}

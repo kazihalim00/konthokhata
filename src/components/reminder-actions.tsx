@@ -43,7 +43,7 @@ export function ReminderActions({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => logReminder(customerId, "whatsapp", balance)}
-            className="btn bg-[#128C7E] text-white hover:bg-[#0e6f64]"
+            className="btn bg-[#075E54] text-white hover:bg-[#054d45]"
           >
             WhatsApp-এ পাঠান
           </a>
