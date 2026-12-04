@@ -52,7 +52,7 @@ export default async function SummaryPage({ searchParams }: PageProps<"/app/summ
         )}
       </section>
 
-      <section className="grid grid-cols-2 gap-3" aria-label="সংখ্যায় হিসাব">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="সংখ্যায় হিসাব">
         <StatCard label="বাকি দিয়েছেন" value={<Money amount={s.creditGiven} tone="credit" />} tone="credit" />
         <StatCard label="আদায় হয়েছে" value={<Money amount={s.collected} tone="payment" />} tone="payment" />
         <StatCard label="আদায়ের হার" value={s.collectionRate === null ? "—" : `${toBanglaDigits(Math.min(100, Math.round(s.collectionRate * 100)))}%${s.collectionRate > 1 ? "+" : ""}`} />

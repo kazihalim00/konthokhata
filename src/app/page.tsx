@@ -46,7 +46,7 @@ export default async function Home() {
               <p className="mt-1 text-xl font-semibold">&ldquo;রহিমা আপা দুই হাজার টাকা জমা দিল&rdquo;</p>
             </div>
             <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-              <p className="text-sm text-emerald-900">✓ বলোখাতা বুঝল</p>
+              <p className="text-sm text-emerald-900">✓ বাকিবন্ধু বুঝল</p>
               <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
                 <div>
                   <dt className="text-xs text-muted">কাস্টমার</dt>
@@ -77,7 +77,7 @@ export default async function Home() {
         </section>
 
         <section aria-labelledby="features" className="py-8">
-          <h2 id="features" className="text-2xl font-bold">বলোখাতা যা করে</h2>
+          <h2 id="features" className="text-2xl font-bold">বাকিবন্ধু যা করে</h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               ["🎙️", "বাংলায় ভয়েস এন্ট্রি", "নাম, টাকা আর বাকি/জমা নিজে বুঝে নেয়। শব্দে বলা সংখ্যাও (দেড় হাজার, আড়াইশো) বোঝে।"],
@@ -98,7 +98,7 @@ export default async function Home() {
           </ul>
         </section>
       </main>
-      <footer className="border-t border-line py-6 text-center text-sm text-muted">বলোখাতা: ছোট ব্যবসার বড় সহায়ক</footer>
+      <footer className="border-t border-line py-6 text-center text-sm text-muted">বাকিবন্ধু: ছোট ব্যবসার বড় সহায়ক</footer>
     </div>
   );
 }

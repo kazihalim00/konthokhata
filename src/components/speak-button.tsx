@@ -22,15 +22,17 @@ export function SpeakButton({ text }: { text: string }) {
             return;
           }
           setSpeaking(true);
-          const ok = speak(text, () => setSpeaking(false));
-          setNoBangla(!ok);
+          speak(text, () => setSpeaking(false)).then((how) => {
+            setNoBangla(how === "none");
+            if (how === "none") setSpeaking(false);
+          });
         }}
         className="btn-outline min-h-10 px-3 text-sm"
         aria-pressed={speaking}
       >
         {speaking ? "⏹ থামান" : "🔊 শুনুন"}
       </button>
-      {noBangla && <span className="mt-1 text-xs text-muted">এই ফোনে বাংলা ভয়েস নেই</span>}
+      {noBangla && <span className="mt-1 text-xs text-muted">এই ডিভাইসে বাংলা ভয়েস নেই, সেটিংস দেখুন</span>}
     </div>
   );
 }

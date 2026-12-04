@@ -24,6 +24,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
         <p className="text-muted">আজকের হিসাব এক নজরে</p>
       </section>
 
+      <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-6">
       <section aria-label="মোট হিসাব" className="grid grid-cols-2 gap-3">
         <div className="card col-span-2 bg-brand p-5 text-white">
           <p className="text-rose-100">বাজারে মোট পাওনা</p>
@@ -39,6 +41,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       </section>
 
       <VoiceEntryCard />
+      </div>
+      <div className="space-y-6">
 
       <section aria-labelledby="followups">
         <div className="mb-2 flex items-end justify-between">
@@ -101,6 +105,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
           </ul>
         )}
       </section>
+      </div>
+      </div>
     </div>
   );
 }

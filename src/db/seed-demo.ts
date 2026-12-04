@@ -56,6 +56,13 @@ export async function seedDemo(db: DB) {
   const rand = rng(42);
   const now = Date.now();
   const DAY = 86_400_000;
+  // A shop-hours timestamp (8 AM–9 PM Dhaka) `daysAgo` days back, never in the future.
+  const OFFSET = 6 * 3600_000;
+  const todayStartDhaka = Math.floor((now + OFFSET) / DAY) * DAY - OFFSET;
+  const shopTime = (daysAgo: number) => {
+    const t = todayStartDhaka - Math.floor(daysAgo) * DAY + (8 + rand() * 13) * 3600_000;
+    return new Date(Math.min(t, now - 5 * 60_000));
+  };
   const txRows: (typeof schema.transactions.$inferInsert)[] = [];
 
   for (const [idx, p] of PEOPLE.entries()) {
@@ -68,7 +75,7 @@ export async function seedDemo(db: DB) {
         phone: p.phone,
         note: p.note ?? null,
         shareToken: idx === 0 ? "demo-karim" : randomBytes(9).toString("base64url"),
-        createdAt: new Date(now - startDaysAgo * DAY),
+        createdAt: shopTime(startDaysAgo + 1),
       })
       .returning();
 
@@ -76,7 +83,7 @@ export async function seedDemo(db: DB) {
     let open = 0;
     while (day > 0) {
       const amount = Math.round((150 + rand() * 900) / 10) * 10;
-      const at = new Date(now - Math.floor(day) * DAY - Math.floor(rand() * 8 * 3600_000));
+      const at = shopTime(day);
       txRows.push({ shopId, customerId: c.id, type: "credit", amount, note: ITEMS[Math.floor(rand() * ITEMS.length)], source: rand() > 0.5 ? "voice" : "manual", createdAt: at });
       open += amount;
       const gap = p.profile === "good" ? 6 : p.profile === "slow" ? 9 : 12;
@@ -90,13 +97,13 @@ export async function seedDemo(db: DB) {
           continue;
         }
         const payAmount = p.profile === "good" || p.profile === "cleared" ? open : Math.round((open * (0.3 + rand() * 0.4)) / 10) * 10;
-        txRows.push({ shopId, customerId: c.id, type: "payment", amount: payAmount, note: rand() > 0.5 ? "বিকাশে" : "নগদ", source: "manual", createdAt: new Date(now - Math.floor(payDay) * DAY - Math.floor(rand() * 6 * 3600_000)) });
+        txRows.push({ shopId, customerId: c.id, type: "payment", amount: payAmount, note: rand() > 0.5 ? "বিকাশে" : "নগদ", source: "manual", createdAt: shopTime(payDay) });
         open -= payAmount;
       }
       day -= gap + Math.floor(rand() * 6);
     }
     if (p.profile === "cleared" && open > 0) {
-      txRows.push({ shopId, customerId: c.id, type: "payment", amount: open, note: "সব শোধ", source: "manual", createdAt: new Date(now - 1 * DAY) });
+      txRows.push({ shopId, customerId: c.id, type: "payment", amount: open, note: "সব শোধ", source: "manual", createdAt: shopTime(1) });
     }
   }
   // Make sure payments never exceed the time-ordered balance by sorting (not required, but nicer)

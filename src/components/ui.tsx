@@ -59,7 +59,7 @@ export function Logo({ className = "" }: { className?: string }) {
         <rect x="22" y="16.5" width="4" height="6.5" rx="2" fill="#9f1239" />
         <path d="M20.5 21.5a3.5 3.5 0 0 0 7 0" stroke="#9f1239" strokeWidth="1.5" fill="none" />
       </svg>
-      <span className="text-xl">বলোখাতা</span>
+      <span className="text-xl">বাকিবন্ধু</span>
     </span>
   );
 }

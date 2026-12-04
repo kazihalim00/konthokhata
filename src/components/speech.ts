@@ -27,32 +27,110 @@ export function getRecognition(): SpeechRecognitionLike | null {
   return r;
 }
 
-let cachedVoice: SpeechSynthesisVoice | null | undefined;
-function pickBanglaVoice(): SpeechSynthesisVoice | null {
-  if (cachedVoice !== undefined) return cachedVoice;
-  const voices = window.speechSynthesis?.getVoices() ?? [];
-  cachedVoice = voices.find((v) => v.lang.toLowerCase().startsWith("bn")) ?? null;
-  return cachedVoice;
+// ---------------- text to speech ----------------
+// Prefers natural neural voices from /api/tts (Azure, bn-BD); falls back to the device's Bangla voices.
+
+export interface VoicePrefs {
+  voice: string; // "auto" | neural voice id | "device:<voiceURI>"
+  rate: number; // 0.7..1.3
+}
+
+const PREFS_KEY = "bk:voice";
+const DEFAULT_PREFS: VoicePrefs = { voice: "auto", rate: 1 };
+
+export function getVoicePrefs(): VoicePrefs {
+  if (typeof window === "undefined") return DEFAULT_PREFS;
+  try {
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function setVoicePrefs(p: VoicePrefs) {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+}
+
+let neuralInfo: Promise<{ neural: boolean; voices: { id: string; label: string }[] }> | null = null;
+export function getNeuralVoices() {
+  neuralInfo ??= fetch("/api/tts")
+    .then((r) => (r.ok ? r.json() : { neural: false, voices: [] }))
+    .catch(() => ({ neural: false, voices: [] }));
+  return neuralInfo;
 }
 
 export function canSpeak() {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return typeof window !== "undefined" && ("speechSynthesis" in window || "Audio" in window);
 }
 
-/** Read Bangla text aloud. Returns false if the device has no Bangla voice. */
-export function speak(text: string, onEnd?: () => void): boolean {
-  if (!canSpeak()) return false;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "bn-BD";
-  const v = pickBanglaVoice();
-  if (v) u.voice = v;
-  u.rate = 0.95;
-  if (onEnd) u.onend = onEnd;
-  window.speechSynthesis.speak(u);
-  return !!v;
+/** Bangla voices installed on this device/browser, best first. */
+export function deviceBanglaVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
+  const score = (v: SpeechSynthesisVoice) =>
+    (/natural|online|neural/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.lang.toLowerCase() === "bn-bd" ? 1 : 0);
+  return window.speechSynthesis
+    .getVoices()
+    .filter((v) => v.lang.toLowerCase().startsWith("bn"))
+    .sort((a, b) => score(b) - score(a));
 }
+
+let currentAudio: HTMLAudioElement | null = null;
 
 export function stopSpeaking() {
-  if (canSpeak()) window.speechSynthesis.cancel();
+  if (typeof window === "undefined") return;
+  currentAudio?.pause();
+  currentAudio = null;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+function speakWithDevice(text: string, prefs: VoicePrefs, onEnd?: () => void): boolean {
+  if (!("speechSynthesis" in window)) return false;
+  const voices = deviceBanglaVoices();
+  const wanted = prefs.voice.startsWith("device:") ? voices.find((v) => `device:${v.voiceURI}` === prefs.voice) : undefined;
+  const voice = wanted ?? voices[0];
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = voice?.lang ?? "bn-BD";
+  if (voice) u.voice = voice;
+  u.rate = prefs.rate * 0.95;
+  if (onEnd) {
+    u.onend = onEnd;
+    u.onerror = onEnd;
+  }
+  window.speechSynthesis.speak(u);
+  return !!voice;
+}
+
+/**
+ * Read Bangla text aloud with the user's chosen voice.
+ * Resolves to "neural" | "device" | "none" (no Bangla voice available).
+ */
+export async function speak(text: string, onEnd?: () => void, override?: Partial<VoicePrefs>): Promise<"neural" | "device" | "none"> {
+  if (typeof window === "undefined") return "none";
+  stopSpeaking();
+  const prefs = { ...getVoicePrefs(), ...override };
+  const info = await getNeuralVoices();
+  const neuralId = prefs.voice === "auto" ? (info.neural ? info.voices[0]?.id : undefined) : info.voices.find((v) => v.id === prefs.voice)?.id;
+  if (neuralId) {
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, voice: neuralId, rate: prefs.rate }),
+      });
+      if (res.ok) {
+        const url = URL.createObjectURL(await res.blob());
+        const audio = new Audio(url);
+        currentAudio = audio;
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          onEnd?.();
+        };
+        await audio.play();
+        return "neural";
+      }
+    } catch {
+      // fall through to device voice
+    }
+  }
+  return speakWithDevice(text, prefs, onEnd) ? "device" : "none";
 }

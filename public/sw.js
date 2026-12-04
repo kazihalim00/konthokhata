@@ -1,5 +1,5 @@
-// BoloKhata service worker: app-shell caching so the app opens on weak/no network.
-const CACHE = "bolokhata-v1";
+// BakiBondhu service worker: app-shell caching so the app opens on weak/no network.
+const CACHE = "bakibondhu-v2";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
 

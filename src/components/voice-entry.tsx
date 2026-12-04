@@ -120,7 +120,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       const text = `${name}-এর নামে ${formatTaka(amt)} ${type === "credit" ? "বাকি" : "জমা"} ${offline ? "ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।" : "লেখা হলো।"}`;
       setSaved({ customerId, text });
       setPhase("saved");
-      speak(text.replace(/৳([০-৯,]+)/, "$1 টাকা"));
+      void speak(text.replace(/৳([০-৯,]+)/, "$1 টাকা"));
     };
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       enqueue({ ...entry, customerName: name });

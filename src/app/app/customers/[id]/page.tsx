@@ -40,6 +40,8 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
     <div className="space-y-5">
       <Link href="/app/customers" className="text-sm text-muted underline">← সব কাস্টমার</Link>
 
+      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-5">
       <section className="card p-5" aria-labelledby="cust-name">
         <div className="flex items-center gap-3">
           <Avatar name={customer.name} />
@@ -73,6 +75,8 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
         </section>
       )}
 
+      </div>
+      <div className="space-y-5">
       <section className="card p-5" aria-labelledby="risk">
         <div className="flex items-center justify-between gap-2">
           <h2 id="risk" className="text-lg font-bold">🛡️ বাকি দেওয়া কি নিরাপদ?</h2>
@@ -126,6 +130,9 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
           </ul>
         )}
       </section>
+
+      </div>
+      </div>
 
       <details className="card p-5">
         <summary className="cursor-pointer font-semibold">✏️ কাস্টমারের তথ্য বদলান</summary>

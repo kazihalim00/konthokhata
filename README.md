@@ -1,4 +1,4 @@
-# বলোখাতা (BoloKhata)
+# বাকিবন্ধু (BakiBondhu)
 
 **মুখে বলুন, খাতায় লিখুন।** A voice-first digital *halkhata* (due ledger) for Bangladesh's small shops.
 
@@ -26,7 +26,7 @@ Millions of grocery shops, pharmacies and tea stalls in Bangladesh run on *baki*
 
 ## The solution
 
-BoloKhata lets the shopkeeper **speak in Bangla** and turns it into a ledger entry:
+BakiBondhu lets the shopkeeper **speak in Bangla** and turns it into a ledger entry:
 
 > 🎙️ "করিম ভাই ৫০০ টাকা বাকি নিল" → **Karim Mia · Credit · ৳500**
 > 🎙️ "রহিমা আপা দেড় হাজার টাকা জমা দিল" → **Rahima Begum · Payment · ৳1,500**

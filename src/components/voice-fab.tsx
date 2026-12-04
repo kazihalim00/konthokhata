@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { VoiceEntry } from "./voice-entry";
 
-export function VoiceFab() {
+export function VoiceFab({ variant = "fab" }: { variant?: "fab" | "wide" }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
@@ -16,7 +16,8 @@ export function VoiceFab() {
   }, [open]);
 
   useEffect(() => {
-    // keyboard shortcut: press "v" to open voice entry
+    // keyboard shortcut (desktop sidebar only): press "v" to open voice entry
+    if (variant !== "wide") return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.key === "v" && !e.metaKey && !e.ctrlKey && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) {
@@ -26,7 +27,7 @@ export function VoiceFab() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [variant]);
 
   return (
     <>
@@ -36,13 +37,22 @@ export function VoiceFab() {
           setKey((k) => k + 1);
           setOpen(true);
         }}
-        className="-mt-8 grid size-16 place-items-center rounded-full border-4 border-paper bg-brand text-white shadow-lg"
-        aria-label="ভয়েসে বাকি বা জমা লিখুন"
+        className={
+          variant === "fab"
+            ? "-mt-8 grid size-16 place-items-center rounded-full border-4 border-paper bg-brand text-white shadow-lg"
+            : "btn-primary w-full justify-start shadow-sm"
+        }
+        aria-label={variant === "fab" ? "ভয়েসে বাকি বা জমা লিখুন" : undefined}
         title="ভয়েসে লিখুন (v)"
       >
-        <svg viewBox="0 0 24 24" className="size-8" fill="currentColor" aria-hidden>
+        <svg viewBox="0 0 24 24" className={variant === "fab" ? "size-8" : "size-6"} fill="currentColor" aria-hidden>
           <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />
         </svg>
+        {variant === "wide" && (
+          <span className="flex flex-1 items-center justify-between">
+            ভয়েসে লিখুন <kbd className="rounded bg-white/20 px-1.5 text-xs font-normal">v</kbd>
+          </span>
+        )}
       </button>
       <dialog
         ref={ref}

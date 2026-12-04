@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "বলোখাতা: ভয়েস হালখাতা",
-    short_name: "বলোখাতা",
+    name: "বাকিবন্ধু: ভয়েস হালখাতা",
+    short_name: "বাকিবন্ধু",
     description: "মুখে বলুন, খাতায় লিখুন। ছোট দোকানের ডিজিটাল বাকির খাতা।",
     start_url: "/app",
     display: "standalone",
