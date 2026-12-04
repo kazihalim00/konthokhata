@@ -50,7 +50,7 @@ describe("parseEntry", () => {
     expect(r.name).toBe("সুমন");
     expect(r.amount).toBe(140);
     expect(r.type).toBe("credit");
-    expect(r.note).toContain("চাল");
+    expect(r.note).toBe("২ কেজি চাল");
   });
 
   it("banglish typed input", () => {

@@ -3,7 +3,7 @@
 //   "করিম ভাই ৫০০ টাকা বাকি নিল"      -> credit 500 to "করিম"
 //   "রহিমা আপা দুই হাজার টাকা জমা দিল" -> payment 2000 from "রহিমা"
 //   "jamal 300 baki"                   -> credit 300 to "jamal"
-import { findNumbers, normalizeBangla } from "./bangla";
+import { findNumbers, normalizeBangla, toBanglaDigits } from "./bangla";
 
 const nfcList = (words: string[]) => [...new Set(words.map((w) => w.normalize("NFC")))];
 
@@ -62,13 +62,21 @@ function matchesAny(token: string, words: string[]): boolean {
 /** Item words: things like "চাল", "তেল" that describe what was bought; we keep them as a note. */
 const ITEM_HINTS = new Set(nfcList(["চাল", "ডাল", "তেল", "চিনি", "আটা", "লবণ", "পেঁয়াজ", "পেঁয়াজ", "আলু", "সাবান", "ডিম", "দুধ", "চা", "বিস্কুট", "ওষুধ", "ঔষধ", "মাছ", "মুরগি", "সবজি", "কেজি", "লিটার", "প্যাকেট", "বাজার", "মাল", "জিনিস", "সদাই"]));
 
+const QUANTITY_UNITS = new Set(nfcList(["কেজি", "কেজির", "গ্রাম", "লিটার", "প্যাকেট", "পিস", "টা", "টি", "ডজন", "হালি", "বস্তা", "বোতল", "কার্টন", "kg", "litre", "liter", "packet", "pcs", "piece"]));
+
 export function parseEntry(input: string): ParsedEntry {
   const raw = input;
   const text = normalizeBangla(input);
   const tokens = text.split(" ").filter(Boolean);
 
-  // 1) amount
-  const numbers = findNumbers(tokens);
+  // 1) amount. A number followed by a unit ("২ কেজি", "3 packet") is a quantity, not money.
+  const allNumbers = findNumbers(tokens);
+  const quantityIdx = new Set<number>();
+  const numbers = allNumbers.filter((n) => {
+    const isQty = QUANTITY_UNITS.has(tokens[n.end] ?? "") && !/^(টাকা|tk|taka|৳)/i.test(tokens[n.end] ?? "");
+    if (isQty) for (let k = n.start; k < n.end; k++) quantityIdx.add(k);
+    return !isQty;
+  });
   // prefer the number followed by টাকা, else the largest
   let chosen = numbers.find((n) => /^(টাকা|tk|taka|৳)/i.test(tokens[n.end] ?? "")) ?? null;
   if (!chosen && numbers.length) chosen = [...numbers].sort((a, b) => b.value - a.value)[0];
@@ -109,6 +117,10 @@ export function parseEntry(input: string): ParsedEntry {
   const nameTokens: string[] = [];
   const noteTokens: string[] = [];
   tokens.forEach((t, idx) => {
+    if (quantityIdx.has(idx)) {
+      noteTokens.push(t);
+      return;
+    }
     if (numberIdx.has(idx)) return;
     const lower = t.toLowerCase();
     if (STOP_WORDS.has(lower) || STOP_WORDS.has(t)) return;
@@ -123,7 +135,7 @@ export function parseEntry(input: string): ParsedEntry {
   });
 
   const name = nameTokens.length ? nameTokens.slice(0, 3).join(" ") : null;
-  const note = noteTokens.length ? noteTokens.join(" ") : null;
+  const note = noteTokens.length ? toBanglaDigits(noteTokens.join(" ")) : null;
 
   let confidence = 0;
   if (amount) confidence += 0.4;

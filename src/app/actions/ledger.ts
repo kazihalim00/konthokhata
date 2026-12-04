@@ -9,7 +9,7 @@ import { db, schema } from "@/db";
 import { requireShop } from "@/lib/dal";
 import { normalizeBdPhone } from "@/lib/phone";
 import { parseBanglaNumber } from "@/lib/bangla";
-import { matchCustomers, parseEntry, type ParsedEntry } from "@/lib/parser";
+import { normalizeName } from "@/lib/parser";
 import { listCustomerNames } from "@/lib/queries";
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
@@ -122,47 +122,66 @@ export async function deleteTransaction(transactionId: string) {
 
 // ---------- voice ----------
 
-export interface VoiceParseResult {
-  parsed: ParsedEntry;
-  matches: { id: string; name: string; score: number }[];
-}
-
-export async function parseVoiceEntry(text: string): Promise<VoiceParseResult> {
-  const shop = await requireShop();
-  const parsed = parseEntry(text.slice(0, 300));
-  const customers = await listCustomerNames(shop.id);
-  const matches = parsed.name ? matchCustomers(parsed.name, customers, 4).map((m) => ({ id: m.customer.id, name: m.customer.name, score: m.score })) : [];
-  return { parsed, matches };
-}
-
 const voiceCommitSchema = z.object({
   customerId: z.string().uuid().optional(),
   newCustomerName: z.string().trim().min(1).max(60).optional(),
   type: z.enum(["credit", "payment"]),
   amount: z.number().int().positive().max(10_000_000),
   note: z.string().trim().max(200).nullable().optional(),
+  clientRef: z.string().min(8).max(64).optional(),
+  createdAt: z.string().datetime().optional(), // when it was spoken (offline queue)
 });
 
 export async function commitVoiceEntry(input: z.input<typeof voiceCommitSchema>): Promise<ActionResult> {
   const shop = await requireShop();
   const parsed = voiceCommitSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "তথ্য অসম্পূর্ণ" };
-  let customerId = parsed.data.customerId;
+  const data = parsed.data;
+
+  // Idempotent: a queued entry that was already synced is not written twice.
+  if (data.clientRef) {
+    const [dup] = await db
+      .select({ customerId: schema.transactions.customerId })
+      .from(schema.transactions)
+      .where(and(eq(schema.transactions.clientRef, data.clientRef), eq(schema.transactions.shopId, shop.id)))
+      .limit(1);
+    if (dup) return { ok: true, id: dup.customerId, message: "already-synced" };
+  }
+
+  let customerId = data.customerId;
   if (!customerId) {
-    if (!parsed.data.newCustomerName) return { ok: false, error: "কাস্টমার বেছে নিন" };
-    const [c] = await db
-      .insert(schema.customers)
-      .values({ shopId: shop.id, name: parsed.data.newCustomerName, shareToken: newToken() })
-      .returning({ id: schema.customers.id });
-    customerId = c.id;
+    if (!data.newCustomerName) return { ok: false, error: "কাস্টমার বেছে নিন" };
+    // Reuse a customer with exactly the same name (e.g. two offline entries for a new person)
+    const existing = (await listCustomerNames(shop.id)).find((c) => normalizeName(c.name) === normalizeName(data.newCustomerName!));
+    if (existing) customerId = existing.id;
+    else {
+      const [c] = await db
+        .insert(schema.customers)
+        .values({ shopId: shop.id, name: data.newCustomerName, shareToken: newToken() })
+        .returning({ id: schema.customers.id });
+      customerId = c.id;
+    }
   } else if (!(await assertCustomer(shop.id, customerId))) return { ok: false, error: "কাস্টমার পাওয়া যায়নি" };
 
-  const [t] = await db
-    .insert(schema.transactions)
-    .values({ shopId: shop.id, customerId, type: parsed.data.type, amount: parsed.data.amount, note: parsed.data.note ?? null, source: "voice" })
-    .returning({ id: schema.transactions.id });
+  let createdAt: Date | undefined;
+  if (data.createdAt) {
+    const t = new Date(data.createdAt);
+    const now = Date.now();
+    if (t.getTime() <= now && now - t.getTime() < 30 * 86_400_000) createdAt = t;
+  }
+
+  await db.insert(schema.transactions).values({
+    shopId: shop.id,
+    customerId,
+    type: data.type,
+    amount: data.amount,
+    note: data.note ?? null,
+    source: "voice",
+    clientRef: data.clientRef ?? null,
+    ...(createdAt ? { createdAt } : {}),
+  });
   revalidateAll(customerId);
-  return { ok: true, id: customerId, message: t.id };
+  return { ok: true, id: customerId };
 }
 
 // ---------- reminders & settings ----------

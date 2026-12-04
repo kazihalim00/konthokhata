@@ -13,6 +13,13 @@
 
 ---
 
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" width="200" alt="Dashboard">
+  <img src="docs/screenshots/voice.png" width="200" alt="Voice entry confirmation">
+  <img src="docs/screenshots/risk.png" width="200" alt="Reminder and risk score">
+  <img src="docs/screenshots/summary.png" width="200" alt="Monthly summary">
+</p>
+
 ## The problem
 
 Millions of grocery shops, pharmacies and tea stalls in Bangladesh run on *baki* (credit). The paper khata gets lost or wet, totals do not add up, and during rush hour there is no time to write. Asking a regular customer for money feels awkward, so cash stays stuck and the shop's working capital shrinks. Many shopkeepers are not comfortable typing, especially in English.
@@ -34,7 +41,7 @@ Then it helps the shop **get the money back**:
 | 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
 | 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
 | 📋 Dashboard | Total receivable, today's and this month's credit vs collection, "who to follow up today" list sorted by risk. |
-| 📱 Installable PWA | Add to home screen, opens on weak networks (service worker + offline page). |
+| 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
 ### Accessibility & UX choices
 - Bangla-first interface, Hind Siliguri font, 17px base size, 48px touch targets.
@@ -50,7 +57,7 @@ Then it helps the shop **get the money back**:
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
 - Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text and text-to-speech; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
-- Tests: **Vitest** (parser, numbers, risk score, summary, phone, reminders)
+- Tests: **Vitest** unit tests (parser, numbers, risk score, summary, phone, reminders) + automated axe-core accessibility audit (0 WCAG A/AA violations on all pages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
 ## Architecture
@@ -104,5 +111,5 @@ Voice input needs Chrome/Edge (desktop or Android). Other browsers fall back to 
 - **The parser is rule-based.** It handles common shop phrases (tested), but unusual sentences may need correction on the confirmation card. Multiple entries in one sentence are not supported yet.
 - **Reminders open WhatsApp/SMS on the shopkeeper's phone**; they are not sent automatically by a server (no paid SMS gateway yet).
 - **bKash is shown as a "Send Money" number**, not an integrated payment link (the bKash merchant API needs a business account).
-- **Offline mode caches pages you have opened**, but new entries need internet. An offline write queue is planned.
+- **Offline:** voice entries are queued and synced, and pages you opened before load from cache. The manual entry form and adding/editing customers still need internet.
 - No password reset flow yet, and one login per shop (no staff accounts).

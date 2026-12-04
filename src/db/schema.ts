@@ -36,6 +36,7 @@ export const transactions = pgTable(
     amount: integer("amount").notNull(),
     note: text("note"),
     source: text("source", { enum: ["manual", "voice"] }).notNull().default("manual"),
+    clientRef: text("client_ref").unique(), // idempotency key for entries queued offline
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

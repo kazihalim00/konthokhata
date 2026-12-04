@@ -2,11 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { commitVoiceEntry, parseVoiceEntry, type VoiceParseResult } from "@/app/actions/ledger";
+import { commitVoiceEntry } from "@/app/actions/ledger";
+import { matchCustomers, parseEntry, type ParsedEntry } from "@/lib/parser";
+import { enqueue, newClientRef } from "@/lib/offline-queue";
+import { useCustomers } from "./customers-context";
+
+interface VoiceParseResult {
+  parsed: ParsedEntry;
+  matches: { id: string; name: string; score: number }[];
+}
 import { formatTaka } from "@/lib/bangla";
 import { getRecognition, speak, type SpeechRecognitionLike } from "./speech";
 
-type Phase = "idle" | "listening" | "parsing" | "confirm" | "saved";
+type Phase = "idle" | "listening" | "confirm" | "saved";
 
 const noopSubscribe = () => () => {};
 
@@ -21,7 +29,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   const browserSupports = useSyncExternalStore(noopSubscribe, () => !!getRecognition(), () => null);
   const [blocked, setBlocked] = useState(false);
   const supported = blocked ? false : browserSupports;
-  const [saved, setSaved] = useState<{ customerId: string; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ customerId: string | null; text: string } | null>(null);
 
   // editable confirmation state
   const [customerChoice, setCustomerChoice] = useState<string>(""); // id or "new"
@@ -31,6 +39,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const customers = useCustomers();
 
   useEffect(() => () => recRef.current?.abort(), []);
 
@@ -77,23 +86,18 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   function analyse(text: string) {
     setError(null);
     setTranscript(text);
-    setPhase("parsing");
-    startTransition(async () => {
-      try {
-        const r = await parseVoiceEntry(text);
-        setResult(r);
-        const best = r.matches[0];
-        setCustomerChoice(best && best.score >= 0.75 ? best.id : r.parsed.name ? "new" : best?.id ?? "");
-        setNewName(r.parsed.name ?? "");
-        setType(r.parsed.type ?? "credit");
-        setAmount(r.parsed.amount ? String(r.parsed.amount) : "");
-        setNote(r.parsed.note ?? "");
-        setPhase("confirm");
-      } catch {
-        setError("বুঝতে সমস্যা হয়েছে, আবার চেষ্টা করুন।");
-        setPhase("idle");
-      }
-    });
+    // Parsing runs in the browser: instant, and works offline.
+    const parsed = parseEntry(text.slice(0, 300));
+    const matches = parsed.name ? matchCustomers(parsed.name, customers, 4).map((m) => ({ id: m.customer.id, name: m.customer.name, score: m.score })) : [];
+    const r = { parsed, matches };
+    setResult(r);
+    const best = r.matches[0];
+    setCustomerChoice(best && best.score >= 0.75 ? best.id : r.parsed.name ? "new" : best?.id ?? "");
+    setNewName(r.parsed.name ?? "");
+    setType(r.parsed.type ?? "credit");
+    setAmount(r.parsed.amount ? String(r.parsed.amount) : "");
+    setNote(r.parsed.note ?? "");
+    setPhase("confirm");
   }
 
   function save() {
@@ -102,20 +106,36 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     if (!customerChoice) return setError("কাস্টমার বেছে নিন");
     if (customerChoice === "new" && !newName.trim()) return setError("নতুন কাস্টমারের নাম দিন");
     setError(null);
-    startTransition(async () => {
-      const res = await commitVoiceEntry({
-        customerId: customerChoice === "new" ? undefined : customerChoice,
-        newCustomerName: customerChoice === "new" ? newName.trim() : undefined,
-        type,
-        amount: Math.round(amt),
-        note: note.trim() || null,
-      });
-      if (!res.ok) return setError(res.error);
-      const name = customerChoice === "new" ? newName : result?.matches.find((m) => m.id === customerChoice)?.name ?? "";
-      const text = `${name}-এর নামে ${formatTaka(amt)} ${type === "credit" ? "বাকি" : "জমা"} লেখা হলো।`;
-      setSaved({ customerId: res.id!, text });
+    const name = customerChoice === "new" ? newName.trim() : result?.matches.find((m) => m.id === customerChoice)?.name ?? "";
+    const entry = {
+      customerId: customerChoice === "new" ? undefined : customerChoice,
+      newCustomerName: customerChoice === "new" ? newName.trim() : undefined,
+      type,
+      amount: Math.round(amt),
+      note: note.trim() || null,
+      clientRef: newClientRef(),
+      createdAt: new Date().toISOString(),
+    };
+    const done = (customerId: string | null, offline: boolean) => {
+      const text = `${name}-এর নামে ${formatTaka(amt)} ${type === "credit" ? "বাকি" : "জমা"} ${offline ? "ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।" : "লেখা হলো।"}`;
+      setSaved({ customerId, text });
       setPhase("saved");
       speak(text.replace(/৳([০-৯,]+)/, "$1 টাকা"));
+    };
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueue({ ...entry, customerName: name });
+      return done(null, true);
+    }
+    startTransition(async () => {
+      try {
+        const res = await commitVoiceEntry(entry);
+        if (!res.ok) return setError(res.error);
+        done(res.id!, false);
+      } catch {
+        // network dropped mid-request: keep it safely on the phone
+        enqueue({ ...entry, customerName: name });
+        done(null, true);
+      }
     });
   }
 
@@ -173,12 +193,6 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
             </div>
           </div>
         </>
-      )}
-
-      {phase === "parsing" && (
-        <p className="py-10 text-center text-lg" aria-live="polite">
-          বুঝে নিচ্ছি...
-        </p>
       )}
 
       {phase === "confirm" && result && (
@@ -255,7 +269,11 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
           <p className="text-xl font-semibold">{saved.text}</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={reset} className="btn-primary">🎙️ আরেকটা বলুন</button>
-            <Link href={`/app/customers/${saved.customerId}`} onClick={onClose} className="btn-outline">হিসাব দেখুন</Link>
+            {saved.customerId ? (
+              <Link href={`/app/customers/${saved.customerId}`} onClick={onClose} className="btn-outline">হিসাব দেখুন</Link>
+            ) : (
+              <button type="button" onClick={onClose ?? reset} className="btn-outline">ঠিক আছে</button>
+            )}
           </div>
         </div>
       )}
