@@ -41,11 +41,12 @@ Then it helps the shop **get the money back**:
 | 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
 | 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
 | 🗣️ Natural Bangla voice | Spoken confirmations, a daily "আজকের হিসাব শুনুন" briefing and the monthly summary use natural AI voices when configured: **Google Gemini TTS** (free API key) and/or **Azure Neural TTS** (Bangladeshi bn-BD Nabanita / Pradeep), otherwise the device's Bangla voices. Users pick a voice, preview it and set the speed. |
-| 📋 Dashboard | Total receivable, today's and this month's credit vs collection, "who to follow up today" list sorted by risk. |
+| 🗓️ Installment plan | For stuck dues: split the balance into 2–6 installments (weekly, every 15 days or monthly), rounded to ৳10 and always summing exactly, then send the schedule on WhatsApp in one tap. |
+| 📋 Dashboard | Total receivable, today's and this month's credit vs collection, a **14-day credit vs collection chart** (with a screen-reader table), and a "who to follow up today" list sorted by risk. |
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
 ### Accessibility & UX choices
-- Bangla-first interface, Hind Siliguri font, 17px base size, 48px touch targets.
+- Bangla-first interface, Noto Sans Bengali + Anek Bangla fonts, 17px base size, 48px touch targets.
 - Risk levels use **colour + shape + text** (● নিরাপদ, ▲ সতর্ক থাকুন, ■ ঝুঁকিপূর্ণ), so they work without colour vision.
 - Semantic HTML, labelled form controls, `aria-live` status messages, skip link, visible focus ring, `prefers-reduced-motion` respected.
 - No browser `confirm()` dialogs: destructive actions use an inline two-step button.
