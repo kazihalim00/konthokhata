@@ -76,6 +76,23 @@ export function sendSms(phone: string, text: string): Promise<SendResult> {
   return call(url);
 }
 
+// ---------- SMS from the owner's own Android phone ----------
+// "SMS Gateway for Android" (open source, sms-gate.app). The app shows a username
+// and password; the server asks the phone to send, and the phone uses its own SIM.
+export interface PhoneGateway {
+  user: string;
+  pass: string;
+}
+
+export function sendPhoneSms(gw: PhoneGateway, phone: string, text: string): Promise<SendResult> {
+  const url = env("ANDROID_SMS_URL") ?? "https://api.sms-gate.app/3rdparty/v1/messages";
+  return call(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Basic ${Buffer.from(`${gw.user}:${gw.pass}`).toString("base64")}` },
+    body: JSON.stringify({ textMessage: { text }, phoneNumbers: [`+${toWhatsAppNumber(phone)}`] }),
+  });
+}
+
 // ---------- WhatsApp Cloud API ----------
 export interface TemplateParams {
   customerName: string;
@@ -109,9 +126,10 @@ export function sendWhatsApp(phone: string, p: TemplateParams): Promise<SendResu
 }
 
 /** Which automatic channel would reach this customer, best first. */
-export function pickChannel(c: { telegramChatId: string | null; phone: string | null }): Channel | null {
+export function pickChannel(c: { telegramChatId: string | null; phone: string | null }, shop?: { hasPhoneGateway: boolean }): Channel | null {
   const on = channelsConfigured();
   if (on.telegram && c.telegramChatId) return "telegram";
+  if (c.phone && shop?.hasPhoneGateway) return "sms"; // free-ish: owner's own SIM
   if (on.whatsapp && c.phone) return "whatsapp";
   if (on.sms && c.phone) return "sms";
   return null;

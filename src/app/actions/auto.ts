@@ -6,7 +6,8 @@ import { db, schema } from "@/db";
 import { EVERY_DAYS_OPTIONS } from "@/lib/auto-remind";
 import { runAutoReminders, type AutoOutcome } from "@/lib/auto-run";
 import { requireShop } from "@/lib/dal";
-import { channelsConfigured, setTelegramWebhook } from "@/lib/notify";
+import { channelsConfigured, sendPhoneSms, setTelegramWebhook } from "@/lib/notify";
+import { open, seal } from "@/lib/secret-box";
 import { getOrigin } from "@/lib/origin";
 
 export async function setAutoRemind(customerId: string, on: boolean, everyDays: number) {
@@ -60,4 +61,32 @@ export async function connectTelegramBot(): Promise<{ ok: boolean; error?: strin
   if (!channelsConfigured().telegram) return { ok: false, error: "TELEGRAM_BOT_TOKEN নেই" };
   const res = await setTelegramWebhook(`${await getOrigin()}/api/telegram`);
   return res.ok ? { ok: true } : { ok: false, error: res.error };
+}
+
+// ---------- owner's own Android phone as SMS sender ----------
+
+export async function saveSmsGateway(user: string, pass: string): Promise<{ ok: boolean; error?: string }> {
+  const shop = await requireShop();
+  if (shop.isDemo) return { ok: false, error: "demo" };
+  const u = user.trim().slice(0, 100);
+  const p = pass.trim().slice(0, 200);
+  if (!u || !p) return { ok: false, error: "empty" };
+  await db.update(schema.shops).set({ smsGatewayUser: u, smsGatewayPassEnc: seal(p) }).where(eq(schema.shops.id, shop.id));
+  revalidatePath("/app/settings");
+  return { ok: true };
+}
+
+export async function removeSmsGateway() {
+  const shop = await requireShop();
+  await db.update(schema.shops).set({ smsGatewayUser: null, smsGatewayPassEnc: null }).where(eq(schema.shops.id, shop.id));
+  revalidatePath("/app/settings");
+}
+
+/** Sends a test SMS to the shop's own number through the owner's phone. */
+export async function testSmsGateway(): Promise<{ ok: boolean; error?: string }> {
+  const shop = await requireShop();
+  const pass = open(shop.smsGatewayPassEnc);
+  if (!shop.smsGatewayUser || !pass) return { ok: false, error: "not-set" };
+  const r = await sendPhoneSms({ user: shop.smsGatewayUser, pass }, shop.phone, `কণ্ঠখাতা: আপনার ফোন থেকে অটো SMS চালু হয়েছে ✓`);
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
 }

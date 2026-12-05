@@ -65,7 +65,7 @@ export async function getCustomerRows(shopId: string): Promise<CustomerRow[]> {
   });
 }
 
-export async function getDashboard(shopId: string) {
+export async function getDashboard(shopId: string, opts: { hasPhoneGateway?: boolean } = {}) {
   const rows = await getCustomerRows(shopId);
   const now = new Date();
   const recent = await db
@@ -113,7 +113,7 @@ export async function getDashboard(shopId: string) {
   const autoRows = rows.filter((r) => r.autoRemind);
   const autoQueue = autoRows.filter(
     (r) =>
-      !pickChannel(r) &&
+      !pickChannel(r, { hasPhoneGateway: !!opts.hasPhoneGateway }) &&
       decideAutoReminder(
         { balance: r.balance, autoRemind: true, everyDays: r.autoEveryDays, lastReminderAt: lastRem.get(r.id) ?? null, lastPaymentAt: r.lastPaymentAt, payPattern: r.payPattern },
         now,

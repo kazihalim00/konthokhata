@@ -3,7 +3,8 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { decideAutoReminder, type AutoDecision } from "./auto-remind";
 import { formatTaka } from "./bangla";
-import { pickChannel, sendSms, sendTelegram, sendWhatsApp, type Channel, type SendResult } from "./notify";
+import { pickChannel, sendPhoneSms, sendSms, sendTelegram, sendWhatsApp, type Channel, type SendResult } from "./notify";
+import { open } from "./secret-box";
 import { findPayPattern } from "./payday";
 import { buildReminderText } from "./reminder";
 
@@ -86,7 +87,9 @@ export async function runAutoReminders(opts: RunOptions = {}): Promise<AutoOutco
     out.push(row);
     if (!decision.send) continue;
 
-    const channel = shop.isDemo ? (c.telegramChatId ? "telegram" : "whatsapp") : pickChannel(c);
+    const gwPass = shop.smsGatewayUser ? open(shop.smsGatewayPassEnc) : null;
+    const gateway = shop.smsGatewayUser && gwPass ? { user: shop.smsGatewayUser, pass: gwPass } : null;
+    const channel = shop.isDemo ? (c.telegramChatId ? "telegram" : "whatsapp") : pickChannel(c, { hasPhoneGateway: !!gateway });
     row.channel = channel;
     if (!channel) {
       row.status = "needsManual"; // shown on the dashboard as a one-tap list
@@ -103,7 +106,8 @@ export async function runAutoReminders(opts: RunOptions = {}): Promise<AutoOutco
       result = await sendWhatsApp(c.phone!, { customerName: c.name, shopName: shop.name, amount: formatTaka(balance), link: statementUrl });
     } else {
       // keep SMS short: one or two segments
-      result = await sendSms(c.phone!, `${shop.name}: ${c.name}, আপনার বাকি ${formatTaka(balance)}। হিসাব: ${statementUrl}`);
+      const sms = `${shop.name}: ${c.name}, আপনার বাকি ${formatTaka(balance)}। হিসাব: ${statementUrl}`;
+      result = gateway ? await sendPhoneSms(gateway, c.phone!, sms) : await sendSms(c.phone!, sms);
     }
 
     row.status = shop.isDemo ? "simulated" : result.ok ? "sent" : "failed";

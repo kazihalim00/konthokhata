@@ -7,6 +7,8 @@ import { getPrefs } from "@/lib/i18n-server";
 import { LangToggle, TextSizeToggle, ThemePicker } from "@/components/prefs";
 import { channelsConfigured } from "@/lib/notify";
 import { ConnectTelegramButton } from "@/components/connect-telegram";
+import { PhoneSmsForm } from "@/components/phone-sms-form";
+import type { Shop } from "@/db/schema";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
@@ -32,7 +34,7 @@ export default async function SettingsPage() {
         <SettingsForm shop={{ name: shop.name, ownerName: shop.ownerName, bkashNumber: shop.bkashNumber }} />
       </div>
       <VoiceSettings />
-      <AutoChannels />
+      <AutoChannels shop={shop} />
       <section className="card space-y-3 p-5" aria-labelledby="backup">
         <h2 id="backup" className="text-lg font-bold">{L("📥 খাতার ব্যাকআপ (Excel)", "📥 Ledger backup (Excel)")}</h2>
         <p className="text-muted">{L("পুরো হিসাব নিজের ফোন বা কম্পিউটারে রেখে দিন। ফাইলটা Excel বা Google Sheets-এ খোলে।", "Keep a copy of your whole ledger. The file opens in Excel or Google Sheets.")}</p>
@@ -56,10 +58,11 @@ export default async function SettingsPage() {
   );
 }
 
-async function AutoChannels() {
+async function AutoChannels({ shop }: { shop: Shop }) {
   const { L } = await getPrefs();
   const on = channelsConfigured();
   const rows: [string, boolean, string, string][] = [
+    [L("📱 আমার ফোনের SMS", "📱 SMS from my phone"), !!(shop.smsGatewayUser && shop.smsGatewayPassEnc), "প্রায় ফ্রি। আপনার Android ফোনের সিম থেকে নিজে নিজে SMS যায়। নিচে সেটআপ করুন।", "Almost free. SMS goes out from your own Android phone's SIM. Set it up below."],
     ["Telegram", on.telegram, "ফ্রি। কাস্টমার হিসাবের লিংক থেকে একবার চাপ দিলেই অটো মেসেজ পান।", "Free. The customer taps once on their statement link to get automatic messages."],
     ["WhatsApp (Cloud API)", on.whatsapp, "Meta Business অ্যাকাউন্ট আর অনুমোদিত টেমপ্লেট লাগে। প্রতি মেসেজে Meta-র চার্জ আছে।", "Needs a Meta Business account and an approved template. Meta charges per message."],
     ["SMS", on.sms, "যেকোনো বাংলাদেশি বাল্ক SMS গেটওয়ে (বিকাশে রিচার্জ করা যায়)।", "Any Bangladeshi bulk SMS gateway (top up with bKash)."],
@@ -84,6 +87,16 @@ async function AutoChannels() {
         ))}
       </ul>
       {on.telegram && <ConnectTelegramButton />}
+      {shop.smsGatewayUser ? (
+        <PhoneSmsForm connectedUser={shop.smsGatewayUser} isDemo={shop.isDemo} />
+      ) : (
+        <details className="rounded-xl border border-line p-3">
+          <summary className="cursor-pointer font-semibold">{L("📱 নিজের ফোন দিয়ে অটো SMS চালু করুন", "📱 Turn on auto SMS from your own phone")}</summary>
+          <div className="mt-3">
+            <PhoneSmsForm connectedUser={null} isDemo={shop.isDemo} />
+          </div>
+        </details>
+      )}
     </section>
   );
 }

@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   const shop = await requireShop();
   const sp = await searchParams;
-  const d = await getDashboard(shop.id);
+  const d = await getDashboard(shop.id, { hasPhoneGateway: !!(shop.smsGatewayUser && shop.smsGatewayPassEnc) });
   const now = new Date();
   const { L, n, taka: formatTaka, lang } = await getPrefs();
   const origin = await getOrigin();

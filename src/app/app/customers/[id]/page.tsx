@@ -108,7 +108,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
           customerId={customer.id}
           enabled={customer.autoRemind}
           everyDays={customer.autoEveryDays}
-          channel={shop.isDemo ? (customer.telegramChatId ? "telegram" : "whatsapp") : pickChannel(customer)}
+          channel={shop.isDemo ? (customer.telegramChatId ? "telegram" : "whatsapp") : pickChannel(customer, { hasPhoneGateway: !!(shop.smsGatewayUser && shop.smsGatewayPassEnc) })}
           telegramLinked={!!customer.telegramChatId}
           telegramOptInUrl={botName ? `https://t.me/${botName}?start=${customer.shareToken}` : null}
           nextDate={formatShortDateBn(

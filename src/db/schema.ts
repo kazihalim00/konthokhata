@@ -9,6 +9,10 @@ export const shops = pgTable("shops", {
   passwordHash: text("password_hash").notNull(),
   bkashNumber: text("bkash_number"),
   isDemo: boolean("is_demo").notNull().default(false),
+  // Owner's own Android phone as an SMS sender (SMS Gateway for Android app, cloud mode).
+  // Password is stored encrypted (AES-GCM, key derived from SESSION_SECRET).
+  smsGatewayUser: text("sms_gateway_user"),
+  smsGatewayPassEnc: text("sms_gateway_pass_enc"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
