@@ -57,7 +57,9 @@ export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-bold ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-badge.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
+      <img src="/logo-badge.svg" alt="" width={36} height={36} className="logo-red size-9 shrink-0" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-badge-green.svg" alt="" width={36} height={36} className="logo-green size-9 shrink-0" />
       <span className="text-xl">{L("কণ্ঠখাতা", "KonthoKhata")}</span>
     </span>
   );

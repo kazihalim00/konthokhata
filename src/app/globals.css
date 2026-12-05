@@ -256,3 +256,9 @@ h1 {
     text-decoration: none !important;
   }
 }
+
+/* Logo colour (bk_logo cookie): show only the chosen badge */
+html:not([data-logo="green"]) .logo-green,
+html[data-logo="green"] .logo-red {
+  display: none;
+}

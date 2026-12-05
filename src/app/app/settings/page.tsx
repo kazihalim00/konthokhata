@@ -4,7 +4,7 @@ import { SettingsForm } from "@/components/settings-form";
 import { VoiceSettings } from "@/components/voice-settings";
 import { logout } from "@/app/actions/auth";
 import { getPrefs } from "@/lib/i18n-server";
-import { LangToggle, TextSizeToggle, ThemePicker } from "@/components/prefs";
+import { LangToggle, LogoPicker, TextSizeToggle, ThemePicker } from "@/components/prefs";
 import { channelsConfigured } from "@/lib/notify";
 import { ConnectTelegramButton } from "@/components/connect-telegram";
 import { PhoneSmsForm } from "@/components/phone-sms-form";
@@ -29,6 +29,7 @@ export default async function SettingsPage() {
         </div>
         <TextSizeToggle />
         <ThemePicker />
+        <LogoPicker />
       </section>
       <div className="card p-5">
         <SettingsForm shop={{ name: shop.name, ownerName: shop.ownerName, bkashNumber: shop.bkashNumber }} />

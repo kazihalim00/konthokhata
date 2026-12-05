@@ -28,14 +28,14 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { lang, theme, size, L } = await getPrefs();
+  const { lang, theme, size, logo, L } = await getPrefs();
   return (
-    <html lang={lang} data-theme={theme} data-size={size} className={`${bn.variable} ${display.variable} h-full antialiased`}>
+    <html lang={lang} data-theme={theme} data-size={size} data-logo={logo} className={`${bn.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
           {L("মূল অংশে যান", "Skip to main content")}
         </a>
-        <PrefsProvider lang={lang} theme={theme} size={size}>{children}</PrefsProvider>
+        <PrefsProvider lang={lang} theme={theme} size={size} logo={logo}>{children}</PrefsProvider>
         <ServiceWorkerRegister />
       </body>
     </html>

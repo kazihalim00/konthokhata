@@ -5,6 +5,9 @@ export type Lang = "bn" | "en";
 export const LANG_COOKIE = "bk_lang";
 export const THEME_COOKIE = "bk_theme";
 export const SIZE_COOKIE = "bk_size";
+export const LOGO_COOKIE = "bk_logo";
+export type LogoColor = "red" | "green";
+export const isLogo = (v: unknown): v is LogoColor => v === "red" || v === "green";
 export type TextSize = "normal" | "large";
 export const isSize = (v: unknown): v is TextSize => v === "normal" || v === "large";
 

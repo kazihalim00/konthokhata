@@ -2,14 +2,15 @@
 
 import { createContext, useContext, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { makeI18n, THEMES, type I18n, type Lang, type TextSize, type ThemeId } from "@/lib/i18n";
-import { setLanguage, setTextSize, setTheme as saveTheme } from "@/app/actions/prefs";
+import { makeI18n, THEMES, type I18n, type Lang, type LogoColor, type TextSize, type ThemeId } from "@/lib/i18n";
+import { setLanguage, setLogoColor, setTextSize, setTheme as saveTheme } from "@/app/actions/prefs";
 
-type Prefs = I18n & { theme: ThemeId; changeTheme: (t: ThemeId) => void; size: TextSize; changeSize: (s: TextSize) => void };
-const Ctx = createContext<Prefs>({ ...makeI18n("bn"), theme: "classic", changeTheme: () => {}, size: "normal", changeSize: () => {} });
+type Prefs = I18n & { theme: ThemeId; changeTheme: (t: ThemeId) => void; size: TextSize; changeSize: (s: TextSize) => void; logo: LogoColor; changeLogo: (c: LogoColor) => void };
+const Ctx = createContext<Prefs>({ ...makeI18n("bn"), theme: "classic", changeTheme: () => {}, size: "normal", changeSize: () => {}, logo: "red", changeLogo: () => {} });
 
-export function PrefsProvider({ lang, theme: initialTheme, size: initialSize, children }: { lang: Lang; theme: ThemeId; size: TextSize; children: React.ReactNode }) {
+export function PrefsProvider({ lang, theme: initialTheme, size: initialSize, logo: initialLogo = "red", children }: { lang: Lang; theme: ThemeId; size: TextSize; logo?: LogoColor; children: React.ReactNode }) {
   const [theme, setThemeState] = useState(initialTheme);
+  const [logo, setLogoState] = useState(initialLogo);
   const [size, setSizeState] = useState(initialSize);
   const value = useMemo<Prefs>(
     () => ({
@@ -26,8 +27,14 @@ export function PrefsProvider({ lang, theme: initialTheme, size: initialSize, ch
         document.documentElement.dataset.size = s;
         void setTextSize(s);
       },
+      logo,
+      changeLogo: (c) => {
+        setLogoState(c);
+        document.documentElement.dataset.logo = c;
+        void setLogoColor(c);
+      },
     }),
-    [lang, theme, size],
+    [lang, theme, size, logo],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -93,6 +100,31 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Red or green KonthoKhata badge. */
+export function LogoPicker() {
+  const { logo, changeLogo, L } = useI18n();
+  const options: { id: LogoColor; bn: string; en: string; src: string }[] = [
+    { id: "red", bn: "লাল লোগো", en: "Red logo", src: "/logo-badge.svg" },
+    { id: "green", bn: "সবুজ লোগো", en: "Green logo", src: "/logo-badge-green.svg" },
+  ];
+  return (
+    <fieldset className="mt-3">
+      <legend className="label">{L("লোগোর রং", "Logo colour")}</legend>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        {options.map((o) => (
+          <label key={o.id} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 bg-surface p-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-600 ${logo === o.id ? "border-brand" : "border-line"}`}>
+            <input type="radio" name="logo-color" value={o.id} checked={logo === o.id} onChange={() => changeLogo(o.id)} className="sr-only" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={o.src} alt="" width={28} height={28} className="size-7" />
+            <span className="text-sm font-medium">{L(o.bn, o.en)}</span>
+            {logo === o.id && <span aria-hidden className="ml-auto text-brand">✓</span>}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** "বড় লেখা" switch for people who find the text small. */
 export function TextSizeToggle() {
   const { size, changeSize, L } = useI18n();
@@ -128,6 +160,7 @@ export function PrefsMenu() {
         </summary>
         <div className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-line bg-surface p-3 shadow-xl">
           <ThemePicker compact />
+          <LogoPicker />
         </div>
       </details>
     </div>
