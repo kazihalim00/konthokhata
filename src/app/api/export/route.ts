@@ -53,7 +53,7 @@ export async function GET(req: Request) {
   return new Response("﻿" + lines.join("\r\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="bakibondhu-${kind}-${date}.csv"`,
+      "content-disposition": `attachment; filename="konthokhata-${kind}-${date}.csv"`,
       "cache-control": "no-store",
     },
   });

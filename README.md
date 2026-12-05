@@ -1,4 +1,6 @@
-# বাকিবন্ধু (BakiBondhu)
+# কণ্ঠখাতা (KonthoKhata)
+
+_by Team BakiBondhu_
 
 [![CI](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml/badge.svg)](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml)
 
@@ -9,7 +11,7 @@
 
 | | |
 |---|---|
-| 🌐 Live app | **https://bakibondhu.vercel.app** |
+| 🌐 Live app | **https://konthokhata.vercel.app** |
 | 🔑 Demo login | `01700000000` / `demo1234`, or press **"ডেমো দেখুন"** on the home page (no typing needed) |
 | 🎬 Demo video | _added at submission_ |
 
@@ -34,7 +36,7 @@ Millions of grocery shops, pharmacies and tea stalls in Bangladesh run on *baki*
 
 ## The solution
 
-BakiBondhu lets the shopkeeper **speak in Bangla** and turns it into a ledger entry:
+KonthoKhata lets the shopkeeper **speak in Bangla** and turns it into a ledger entry:
 
 > 🎙️ "করিম ভাই ৫০০ টাকা বাকি নিল" → **Karim Mia · Credit · ৳500**
 > 🎙️ "রহিমা আপা দেড় হাজার টাকা জমা দিল" → **Rahima Begum · Payment · ৳1,500**

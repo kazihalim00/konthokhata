@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       />
       <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur lg:border-b-0">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2 lg:hidden">
-          <Link href="/app" aria-label={L("বাকিবন্ধু হোম", "BakiBondhu home")}>
+          <Link href="/app" aria-label={L("কণ্ঠখাতা হোম", "KonthoKhata home")}>
             <Logo className="text-brand" />
           </Link>
           <div className="flex min-w-0 items-center gap-2">

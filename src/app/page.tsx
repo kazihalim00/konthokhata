@@ -76,7 +76,7 @@ export default async function Home() {
 
             <div className="relative mx-auto h-[540px] w-full max-w-[420px]" aria-label={L("অ্যাপের ছবি", "App screenshots")}>
               <PhoneFrame className="absolute left-0 top-6 w-[62%] -rotate-3">
-                <Image src="/hero-dashboard.webp" alt={L("বাকিবন্ধুর হোম পেজ: মোট পাওনা আর তাগাদার তালিকা", "BakiBondhu home: total receivable and follow-up list")} width={585} height={1170} priority />
+                <Image src="/hero-dashboard.webp" alt={L("কণ্ঠখাতার হোম পেজ: মোট পাওনা আর তাগাদার তালিকা", "KonthoKhata home: total receivable and follow-up list")} width={585} height={1170} priority />
               </PhoneFrame>
               <PhoneFrame className="absolute right-0 top-0 w-[62%] rotate-3">
                 <Image src="/hero-voice.webp" alt={L("ভয়েস এন্ট্রি: রহিমা আপা দেড় হাজার টাকা জমা দিল", "Voice entry: Rahima paid 1,500 taka")} width={585} height={1170} priority />
@@ -92,7 +92,7 @@ export default async function Home() {
         {/* Problem / comparison */}
         <section aria-labelledby="problem" className="bg-surface py-16">
           <div className="mx-auto max-w-6xl px-4">
-            <h2 id="problem" className="text-3xl font-bold">{L("কাগজের খাতা বনাম বাকিবন্ধু", "Paper khata vs BakiBondhu")}</h2>
+            <h2 id="problem" className="text-3xl font-bold">{L("কাগজের খাতা বনাম কণ্ঠখাতা", "Paper khata vs KonthoKhata")}</h2>
             <p className="mt-2 max-w-3xl text-lg text-muted">
               {L("বাংলাদেশের অসংখ্য মুদি দোকান, ফার্মেসি আর চায়ের দোকান বাকিতে চলে। কাগজের খাতা হারায়, ভিজে যায়, হিসাব মেলে না। ফলে টাকা আটকে থাকে, দোকানের পুঁজি কমে।", "Millions of grocery shops, pharmacies and tea stalls in Bangladesh run on credit (baki). Paper ledgers get lost or wet and the sums don't add up, so money stays stuck and the shop's capital shrinks.")}
             </p>
@@ -101,7 +101,7 @@ export default async function Home() {
                 <li key={tbn} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
                   <p className="font-semibold">{L(tbn, ten)}</p>
                   <p className="mt-2 text-muted"><span aria-hidden="true">✗ </span><span className="sr-only">{L("কাগজের খাতা: ", "Paper: ")}</span>{L(pbn, pen)}</p>
-                  <p className="mt-1 font-medium text-payment"><span aria-hidden="true">✓ </span><span className="sr-only">{L("বাকিবন্ধু: ", "BakiBondhu: ")}</span>{L(abn, aen)}</p>
+                  <p className="mt-1 font-medium text-payment"><span aria-hidden="true">✓ </span><span className="sr-only">{L("কণ্ঠখাতা: ", "KonthoKhata: ")}</span>{L(abn, aen)}</p>
                 </li>
               ))}
             </ul>
@@ -111,7 +111,7 @@ export default async function Home() {
                   <tr>
                     <th scope="col" className="p-4 font-semibold">{L("বিষয়", "Topic")}</th>
                     <th scope="col" className="p-4 font-semibold text-muted">{L("📒 কাগজের খাতা", "📒 Paper khata")}</th>
-                    <th scope="col" className="p-4 font-semibold text-brand">{L("🎙️ বাকিবন্ধু", "🎙️ BakiBondhu")}</th>
+                    <th scope="col" className="p-4 font-semibold text-brand">{L("🎙️ কণ্ঠখাতা", "🎙️ KonthoKhata")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -135,7 +135,7 @@ export default async function Home() {
             <ol className="mt-8 grid gap-5 md:grid-cols-3">
               {[
                 [L("১", "1"), L("বলুন", "Speak"), L("মাইক বোতাম চেপে স্বাভাবিকভাবে বলুন, যেমন দোকানে বলেন: “জামাল ৩০০ বাকি আর হাসান ১০০০ জমা দিল”।", "Tap the mic and speak naturally in Bangla, the way you talk in the shop: “জামাল ৩০০ বাকি আর হাসান ১০০০ জমা দিল”.")],
-                [L("২", "2"), L("মিলিয়ে নিন", "Check"), L("বাকিবন্ধু নাম, টাকা আর ধরন বুঝে দেখায়। ঠিক থাকলে এক চাপে খাতায় উঠে যায়, আর অ্যাপ মুখে জানিয়ে দেয়।", "BakiBondhu shows the name, amount and type it understood. One tap saves it, and the app confirms out loud.")],
+                [L("২", "2"), L("মিলিয়ে নিন", "Check"), L("কণ্ঠখাতা নাম, টাকা আর ধরন বুঝে দেখায়। ঠিক থাকলে এক চাপে খাতায় উঠে যায়, আর অ্যাপ মুখে জানিয়ে দেয়।", "KonthoKhata shows the name, amount and type it understood. One tap saves it, and the app confirms out loud.")],
                 [L("৩", "3"), L("টাকা তুলুন", "Collect"), L("কার বাকি পুরনো হচ্ছে অ্যাপ মনে করিয়ে দেয়। এক চাপে ভদ্র তাগাদা, সাথে বিকাশ নম্বর আর হিসাবের লিংক।", "The app reminds you whose dues are getting old. Send a polite reminder with your bKash number and a statement link in one tap.")],
               ].map(([n, title, body]) => (
                 <li key={n} className="card relative p-6">
@@ -182,7 +182,7 @@ export default async function Home() {
       </main>
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
         <Logo className="justify-center text-brand" />
-        <p className="mt-2">{L("বাকিবন্ধু: ছোট ব্যবসার বড় সহায়ক", "BakiBondhu: a big helper for small businesses")}</p>
+        <p className="mt-2">{L("কণ্ঠখাতা: ছোট ব্যবসার বড় সহায়ক", "KonthoKhata: a big helper for small businesses")}</p>
       </footer>
     </div>
   );

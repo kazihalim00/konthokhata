@@ -19,7 +19,7 @@ export function SideNav({ shopName, ownerName, isDemo, logoutSlot }: { shopName:
   const { L } = useI18n();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-5 lg:flex" aria-label={L("সাইড মেনু", "Side menu")}>
-      <Link href="/app" className="px-2" aria-label={L("বাকিবন্ধু হোম", "BakiBondhu home")}>
+      <Link href="/app" className="px-2" aria-label={L("কণ্ঠখাতা হোম", "KonthoKhata home")}>
         <Logo className="text-brand" />
       </Link>
       <div className="mt-6">

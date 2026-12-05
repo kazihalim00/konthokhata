@@ -13,11 +13,11 @@ const display = Anek_Bangla({ variable: "--font-anek", subsets: ["bengali", "lat
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
   return {
-  title: { default: L("বাকিবন্ধু | মুখে বলুন, খাতায় লিখুন", "BakiBondhu | Speak it, it's in the ledger"), template: L("%s | বাকিবন্ধু", "%s | BakiBondhu") },
+  title: { default: L("কণ্ঠখাতা | মুখে বলুন, খাতায় লিখুন", "KonthoKhata | Speak it, it's in the ledger"), template: L("%s | কণ্ঠখাতা", "%s | KonthoKhata") },
   description: L("ছোট দোকানের জন্য ভয়েস-চালিত ডিজিটাল হালখাতা। বাংলায় বলুন, বাকি-জমা লিখে রাখুন, WhatsApp-এ রিমাইন্ডার পাঠান।", "Voice-first digital credit ledger for small shops in Bangladesh. Speak in Bangla, track dues and send WhatsApp reminders."),
-  applicationName: "বাকিবন্ধু",
+  applicationName: "কণ্ঠখাতা",
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "বাকিবন্ধু", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "কণ্ঠখাতা", statusBarStyle: "default" },
   };
 }
 

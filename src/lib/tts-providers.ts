@@ -15,7 +15,7 @@ export async function azureTts(text: string, voice: string, rate: number): Promi
       "Ocp-Apim-Subscription-Key": key,
       "Content-Type": "application/ssml+xml",
       "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-      "User-Agent": "bakibondhu",
+      "User-Agent": "konthokhata",
     },
     body: buildSsml(text, voice, rate),
   });
