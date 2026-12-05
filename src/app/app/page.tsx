@@ -64,6 +64,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
             <li>{L("২. টাকা পেলে সবুজ “জমা পেলাম” চাপুন", "2. When you get paid, tap the green “Got payment”")}</li>
             <li>{L("৩. কাস্টমারের পাতা থেকে এক চাপে WhatsApp-এ তাগাদা পাঠান", "3. Send a WhatsApp reminder from the customer's page in one tap")}</li>
           </ol>
+          <Link href="/app/import" className="btn-outline mt-4 w-full bg-surface">{L("📷 পুরনো কাগজের খাতা আছে? ছবি তুলে এক চাপে তুলে ফেলুন", "📷 Have a paper khata? Photograph it and import in one tap")}</Link>
           <p className="mt-3 text-muted">{L("কোথাও আটকে গেলে উপরের ❓ চাপুন।", "Stuck? Tap ❓ at the top.")}</p>
         </section>
       )}

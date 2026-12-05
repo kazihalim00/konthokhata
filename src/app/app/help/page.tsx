@@ -12,6 +12,16 @@ export default async function HelpPage() {
   const { L } = await getPrefs();
   const items: { icon: string; q: string; a: string; href?: string; cta?: string }[] = [
     {
+      icon: "📷",
+      q: L("পুরনো কাগজের খাতার হিসাব কীভাবে তুলব?", "How do I bring in my old paper khata?"),
+      a: L(
+        "কাস্টমার পাতায় “📷 খাতা থেকে” চাপুন। খাতার একটা পাতার ছবি তুলুন। অ্যাপ নিজে নাম আর টাকা পড়ে তালিকা দেখাবে। ছবির সাথে মিলিয়ে ভুল ঠিক করুন, তারপর “সব খাতায় তুলুন” চাপুন।",
+        "On Customers tap “📷 From khata”. Photograph one page. The app reads names and amounts into a list. Check it against the photo, fix mistakes, then tap “Add all to ledger”.",
+      ),
+      href: "/app/import",
+      cta: L("খাতা থেকে তুলুন", "Import from khata"),
+    },
+    {
       icon: "↑",
       q: L("কাউকে বাকি দিলে কীভাবে লিখব?", "How do I record credit I gave?"),
       a: L(

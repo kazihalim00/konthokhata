@@ -26,7 +26,10 @@ export default async function CustomersPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{L("কাস্টমার", "Customers")}</h1>
-        <Link href="/app/customers/new" className="btn-primary min-h-11 px-4">{L("+ নতুন", "+ New")}</Link>
+        <div className="flex gap-2">
+          <Link href="/app/import" className="btn-outline min-h-11 px-3" aria-label={L("খাতার ছবি থেকে তুলুন", "Import from a khata photo")}>📷 {L("খাতা থেকে", "From khata")}</Link>
+          <Link href="/app/customers/new" className="btn-primary min-h-11 px-4">{L("+ নতুন", "+ New")}</Link>
+        </div>
       </div>
       <CustomerList customers={data} />
     </div>

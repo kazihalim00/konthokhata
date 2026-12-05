@@ -244,3 +244,44 @@ export async function updateSettings(_prev: ActionResult | undefined, formData: 
   revalidateAll();
   return { ok: true, message: "সেটিংস সংরক্ষিত হয়েছে" };
 }
+
+// ---------- import from a paper khata photo ----------
+
+const importSchema = z
+  .array(
+    z.object({
+      customerId: z.string().uuid().optional(),
+      name: z.string().trim().min(1).max(60),
+      type: z.enum(["credit", "payment"]),
+      amount: z.number().int().positive().max(10_000_000),
+      note: z.string().trim().max(120).nullable().optional(),
+    }),
+  )
+  .min(1)
+  .max(100);
+
+export async function importKhataRows(input: z.input<typeof importSchema>): Promise<ActionResult & { count?: number; created?: number }> {
+  const shop = await requireShop();
+  const parsed = importSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "তথ্য অসম্পূর্ণ" };
+  const known = await listCustomerNames(shop.id);
+  let created = 0;
+  const rows: (typeof schema.transactions.$inferInsert)[] = [];
+  for (const r of parsed.data) {
+    let customerId = r.customerId && known.some((c) => c.id === r.customerId) ? r.customerId : undefined;
+    if (!customerId) {
+      const existing = known.find((c) => normalizeName(c.name) === normalizeName(r.name) || phoneticScore(c.name, r.name) >= 0.88);
+      if (existing) customerId = existing.id;
+      else {
+        const [c] = await db.insert(schema.customers).values({ shopId: shop.id, name: r.name, shareToken: newToken() }).returning({ id: schema.customers.id, name: schema.customers.name });
+        known.push(c);
+        customerId = c.id;
+        created++;
+      }
+    }
+    rows.push({ shopId: shop.id, customerId, type: r.type, amount: r.amount, note: r.note ? `খাতা থেকে · ${r.note}` : "খাতা থেকে", source: "manual" });
+  }
+  await db.insert(schema.transactions).values(rows);
+  revalidateAll();
+  return { ok: true, count: rows.length, created, message: "খাতায় তোলা হয়েছে" };
+}
