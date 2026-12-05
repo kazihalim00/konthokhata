@@ -46,6 +46,8 @@ Then it helps the shop **get the money back**:
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
 
 ### Accessibility & UX choices
+- **For first-time and low-literacy users:** big “বাকি দিলাম / জমা পেলাম” buttons (pick a name, tap an amount), one-tap **undo** after saving, a **Large text** switch, a Help page that reads answers aloud, and a 3-step guide for new shops.
+- **Cross-script names:** “Karim” typed in English and “করিম” spoken in Bangla are matched as the same customer (consonant-skeleton matching, see `phoneticKey` in `src/lib/parser.ts`), and adding a near-duplicate customer shows a warning.
 - **Bangla / English switch** (cookie-based, server-rendered, no flash) and **5 themes**: Halkhata Red, Night, Ocean Blue, Green Field and High Contrast. All pages pass axe-core WCAG A/AA in every theme and both languages. Reminder messages to customers stay in Bangla.
 - Bangla-first interface, Noto Sans Bengali + Anek Bangla fonts, 17px base size, 48px touch targets.
 - Risk levels use **colour + shape + text** (● নিরাপদ, ▲ সতর্ক থাকুন, ■ ঝুঁকিপূর্ণ), so they work without colour vision.
