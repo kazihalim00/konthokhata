@@ -37,6 +37,16 @@ export default async function HelpPage() {
       a: L("হোমে সবুজ “জমা পেলাম” চাপুন, অথবা বলুন: “রহিমা আপা ১০০০ টাকা জমা দিল”। বাকি থেকে টাকাটা নিজে থেকেই কমে যাবে।", "Tap the green “Got payment” on Home, or say: “রহিমা আপা ১০০০ টাকা জমা দিল”. It is taken off their due automatically."),
     },
     {
+      icon: "💸",
+      q: L("কাস্টমার বিকাশে টাকা পাঠালে কীভাবে বুঝব?", "How do I know when a customer pays by bKash?"),
+      a: L(
+        "কাস্টমার তাঁর হিসাবের লিংকে “টাকা দিয়েছি” চেপে TrxID জানাতে পারেন। হোমে সবুজ ঘরে সেটা দেখাবে। নিজের বিকাশ অ্যাপে TrxID মিলিয়ে “পেয়েছি” চাপলে জমা হিসেবে খাতায় উঠবে, না পেলে “পাইনি” চাপুন।",
+        "The customer taps “I paid” on their statement link and enters the TrxID. It shows on Home in a green box. Check the TrxID in your bKash app and tap “Received” to add it as a payment, or “Not received”.",
+      ),
+      href: "/app",
+      cta: L("হোমে যান", "Go to Home"),
+    },
+    {
       icon: "❓",
       q: L("কার কত বাকি, মুখে জিজ্ঞেস করা যায়?", "Can I just ask who owes what?"),
       a: L(

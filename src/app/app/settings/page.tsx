@@ -81,7 +81,7 @@ async function AutoChannels({ shop }: { shop: Shop }) {
               <p className="font-semibold">{name}</p>
               <p className="text-sm text-muted">{L(bn, en)}</p>
             </div>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${ok ? "bg-emerald-100 text-emerald-900" : "bg-stone-100 text-stone-700"}`}>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${ok ? "bg-emerald-100 text-emerald-900" : "bg-stone-100 text-ink"}`}>
               {ok ? L("চালু", "On") : L("বন্ধ", "Off")}
             </span>
           </li>
