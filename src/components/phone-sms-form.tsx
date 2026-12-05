@@ -86,7 +86,12 @@ export function PhoneSmsForm({ connectedUser, isDemo }: { connectedUser: string 
         )}
         <label htmlFor="gw-pass" className="label">{app === "traccar" ? "Cloud token" : "Password"}</label>
         <input id="gw-pass" type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} className="w-full rounded-xl border border-stone-300 bg-surface p-3" />
-        <button disabled={pending || isDemo} className="btn-primary w-full">{L("ফোন যুক্ত করুন", "Connect phone")}</button>
+        <button disabled={pending || isDemo} aria-describedby={isDemo ? "gw-demo" : undefined} className="btn-primary w-full">{L("ফোন যুক্ত করুন", "Connect phone")}</button>
+        {isDemo && (
+          <p id="gw-demo" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            {L("ডেমো দোকানে এটা বন্ধ, কারণ সবাই এই অ্যাকাউন্ট ব্যবহার করে। নিজের নম্বর দিয়ে নতুন অ্যাকাউন্ট খুলে চালু করুন।", "Off in the demo shop because everyone shares it. Create your own account to turn it on.")}
+          </p>
+        )}
       </form>
       {msg && <p role="status" className="text-sm text-amber-900">{msg}</p>}
       <p className="text-xs text-muted">{L("পাসওয়ার্ড এনক্রিপ্ট করে রাখা হয়। SMS-এর খরচ আপনার সিমের প্যাক থেকে যায়।", "The password is stored encrypted. SMS cost comes from your SIM's pack.")}</p>
