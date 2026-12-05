@@ -1,6 +1,6 @@
 # কণ্ঠখাতা (KonthoKhata)
 
-_by Team BakiBondhu_
+_by Team Barakah (বারাকাহ)_
 
 [![CI](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml/badge.svg)](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml)
 
