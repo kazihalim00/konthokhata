@@ -78,6 +78,7 @@ export async function seedDemo(db: DB) {
   };
 
   const autoRows: (typeof schema.reminders.$inferInsert)[] = [];
+  const claimCustomer: string[] = [];
   for (const [idx, p] of PEOPLE.entries()) {
     const startDaysAgo = p.profile === "new" ? 2 : 100 + Math.floor(rand() * 20);
     const [c] = await db
@@ -94,6 +95,7 @@ export async function seedDemo(db: DB) {
         createdAt: shopTime(startDaysAgo + 1),
       })
       .returning();
+    claimCustomer[idx] = c.id;
 
     let day = startDaysAgo;
     let open = 0;
@@ -130,5 +132,10 @@ export async function seedDemo(db: DB) {
   txRows.sort((a, b) => (a.createdAt as Date).getTime() - (b.createdAt as Date).getTime());
   for (let i = 0; i < txRows.length; i += 200) await db.insert(schema.transactions).values(txRows.slice(i, i + 200));
   if (autoRows.length) await db.insert(schema.reminders).values(autoRows);
+  // One customer has reported a bKash payment from their statement page, waiting for the owner.
+  const jamal = PEOPLE.findIndex((p) => p.name === "জামাল উদ্দিন");
+  if (jamal >= 0 && claimCustomer[jamal]) {
+    await db.insert(schema.paymentClaims).values({ shopId, customerId: claimCustomer[jamal], amount: 500, method: "bkash", trxId: "BK7Q4M2Z9X", note: "বাকি থেকে ৫০০ পাঠালাম", createdAt: new Date(now - 2 * 3_600_000) });
+  }
   return { shopId, customers: PEOPLE.length, transactions: txRows.length };
 }

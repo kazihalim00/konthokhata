@@ -246,3 +246,33 @@ export async function getAskData(shopId: string, now = new Date()) {
     month: sum(txns.filter((t) => sameDhakaMonth(t.createdAt, year, month))),
   };
 }
+
+/** "I paid" messages from customers that the owner still has to check. */
+export async function getPendingClaims(shopId: string) {
+  return db
+    .select({
+      id: schema.paymentClaims.id,
+      amount: schema.paymentClaims.amount,
+      method: schema.paymentClaims.method,
+      trxId: schema.paymentClaims.trxId,
+      note: schema.paymentClaims.note,
+      createdAt: schema.paymentClaims.createdAt,
+      customerId: schema.paymentClaims.customerId,
+      customerName: schema.customers.name,
+    })
+    .from(schema.paymentClaims)
+    .innerJoin(schema.customers, eq(schema.customers.id, schema.paymentClaims.customerId))
+    .where(and(eq(schema.paymentClaims.shopId, shopId), eq(schema.paymentClaims.status, "pending")))
+    .orderBy(desc(schema.paymentClaims.createdAt));
+}
+
+/** The customer's own recent claims, shown on their statement. */
+export async function getClaimsForStatement(token: string) {
+  return db
+    .select({ id: schema.paymentClaims.id, amount: schema.paymentClaims.amount, method: schema.paymentClaims.method, trxId: schema.paymentClaims.trxId, status: schema.paymentClaims.status, createdAt: schema.paymentClaims.createdAt })
+    .from(schema.paymentClaims)
+    .innerJoin(schema.customers, eq(schema.customers.id, schema.paymentClaims.customerId))
+    .where(eq(schema.customers.shareToken, token))
+    .orderBy(desc(schema.paymentClaims.createdAt))
+    .limit(5);
+}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getStatementByToken } from "@/lib/queries";
+import { getClaimsForStatement, getStatementByToken } from "@/lib/queries";
+import { PaidClaimForm } from "@/components/paid-claim-form";
+import { methodLabel } from "@/lib/claim";
 import { getPrefs } from "@/lib/i18n-server";
 import { LangToggle } from "@/components/prefs";
 import { PrintButton } from "@/components/print-button";
@@ -21,6 +23,7 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
   const recent = [...s.txns].reverse().slice(0, 50);
   const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
   const bot = await telegramBotUsername();
+  const claims = await getClaimsForStatement(token);
   return (
     <main id="main" className="mx-auto max-w-lg space-y-4 px-4 py-6">
       <div className="flex items-center justify-between">
@@ -41,6 +44,28 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
           </p>
         )}
       </section>
+      {s.balance > 0 && <PaidClaimForm token={token} balance={s.balance} hasBkash={!!s.bkashNumber} />}
+      {claims.length > 0 && (
+        <section className="card p-4" aria-labelledby="my-claims">
+          <h2 id="my-claims" className="font-semibold">{L("আপনি যা জানিয়েছেন", "Payments you reported")}</h2>
+          <ul className="mt-2 divide-y divide-line">
+            {claims.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-sm">
+                  {methodLabel(c.method, lang)}
+                  {c.trxId ? ` · ${c.trxId}` : ""} · {formatDateTimeBn(c.createdAt, lang)}
+                </span>
+                <span className="text-right">
+                  <span className="block font-semibold">{formatTaka(c.amount)}</span>
+                  <span className={`block text-sm ${c.status === "confirmed" ? "text-payment" : c.status === "rejected" ? "text-credit" : "text-amber-800"}`}>
+                    {c.status === "confirmed" ? L("✓ খাতায় উঠেছে", "✓ Added") : c.status === "rejected" ? L("✗ দোকানদার পাননি", "✗ Not received") : L("⏳ যাচাই হচ্ছে", "⏳ Being checked")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {bot && (
         <a
           href={`https://t.me/${bot}?start=${token}`}

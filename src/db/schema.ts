@@ -68,6 +68,26 @@ export const reminders = pgTable("reminders", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// A customer says "I paid" from their statement page (e.g. bKash Send Money with a TrxID).
+// Nothing changes in the ledger until the shop owner confirms it.
+export const paymentClaims = pgTable(
+  "payment_claims",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
+    customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    method: text("method", { enum: ["bkash", "nagad", "rocket", "cash", "other"] }).notNull(),
+    trxId: text("trx_id"),
+    note: text("note"),
+    status: text("status", { enum: ["pending", "confirmed", "rejected"] }).notNull().default("pending"),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("claims_shop_idx").on(t.shopId, t.status), index("claims_customer_idx").on(t.customerId), check("claim_amount_positive", sql`${t.amount} > 0`)],
+);
+
 export type Shop = typeof shops.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;

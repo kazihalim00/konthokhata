@@ -29,6 +29,13 @@
       "when": 1796461259347,
       "tag": "0003_shop_sms_gateway",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796476513459,
+      "tag": "0004_payment_claims",
+      "breakpoints": true
     }
   ]
 }

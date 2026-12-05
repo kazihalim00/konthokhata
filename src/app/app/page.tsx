@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireShop } from "@/lib/dal";
-import { getDashboard } from "@/lib/queries";
+import { getDashboard, getPendingClaims } from "@/lib/queries";
+import { ClaimsPanel } from "@/components/claims-panel";
 import { TrendChart } from "@/components/trend-chart";
 import { Avatar, Money, RiskBadge, StatCard } from "@/components/ui";
 import { formatTimeBn, formatShortDateBn, sameDhakaDay } from "@/lib/time";
@@ -24,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   const shop = await requireShop();
   const sp = await searchParams;
+  const claims = await getPendingClaims(shop.id);
   const d = await getDashboard(shop.id, { hasPhoneGateway: !!(shop.smsGatewayUser && shop.smsGatewayPassEnc) });
   const now = new Date();
   const { L, n, taka: formatTaka, lang } = await getPrefs();
@@ -53,6 +55,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       </section>
 
       <QuickActions />
+
+      <ClaimsPanel claims={claims} />
 
       {shop.isDemo && <DemoTour />}
 

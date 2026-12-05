@@ -62,6 +62,9 @@ Then it helps the shop **get the money back**:
 ### Accessibility & UX choices
 - **For first-time and low-literacy users:** big “বাকি দিলাম / জমা পেলাম” buttons (pick a name, tap an amount), one-tap **undo** after saving, a **Large text** switch, a Help page that reads answers aloud, and a 3-step guide for new shops.
 - **Cross-script names:** “Karim” typed in English and “করিম” spoken in Bangla are matched as the same customer (consonant-skeleton matching, see `phoneticKey` in `src/lib/parser.ts`), and adding a near-duplicate customer shows a warning.
+- **Ask by voice:** “করিমের কত বাকি?”, “আজ কত আদায় হলো?”, “সবচেয়ে বেশি বাকি কার?”, “মোট বাকি কত?” are answered out loud from the ledger (`src/lib/ask.ts`). A sentence with an amount is still recorded as an entry.
+- **“টাকা দিয়েছি” from the customer:** on their statement link the customer reports a bKash/Nagad/Rocket payment with its TrxID (or cash). The owner sees it on Home, checks the TrxID in their own app and taps “পেয়েছি” to add it as a payment, or “পাইনি” to reject. Nothing changes in the ledger until the owner confirms; duplicate TrxIDs are refused.
+- **Red or green logo:** pick the badge colour in Settings or the 🎨 menu.
 - **Bangla / English switch** (cookie-based, server-rendered, no flash) and **5 themes**: Halkhata Red, Night, Ocean Blue, Green Field and High Contrast. All pages pass axe-core WCAG A/AA in every theme and both languages. Reminder messages to customers stay in Bangla.
 - Bangla-first interface, Noto Sans Bengali + Anek Bangla fonts, 17px base size, 48px touch targets.
 - Risk levels use **colour + shape + text** (● নিরাপদ, ▲ সতর্ক থাকুন, ■ ঝুঁকিপূর্ণ), so they work without colour vision.
@@ -77,7 +80,7 @@ Then it helps the shop **get the money back**:
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
 - Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via `/api/tts` using Gemini TTS (`GEMINI_API_KEY`) or Azure Neural TTS (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), with automatic fallback to the device's Bangla voice; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
-- Tests: **94 Vitest** unit tests (voice questions, secret encryption, khata photo parsing, auto-reminder scheduling, Bangla parser and number words, English↔Bangla name matching, risk score, pay-day patterns, summary, installments, phone, reminders) run on every push by **GitHub Actions** (lint + type check + tests), plus an automated axe-core accessibility audit (0 WCAG A/AA violations on all pages, every theme, both languages)
+- Tests: **97 Vitest** unit tests (voice questions, payment claims, secret encryption, khata photo parsing, auto-reminder scheduling, Bangla parser and number words, English↔Bangla name matching, risk score, pay-day patterns, summary, installments, phone, reminders) run on every push by **GitHub Actions** (lint + type check + tests), plus an automated axe-core accessibility audit (0 WCAG A/AA violations on all pages, every theme, both languages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
 ## Architecture
@@ -130,6 +133,6 @@ Voice input needs Chrome/Edge (desktop or Android). Other browsers fall back to 
 - **Voice recognition depends on the browser.** It uses Google's speech service inside Chrome/Edge; Firefox and some iPhone browsers have no Bangla speech input, so users type instead. Accuracy drops in very noisy shops.
 - **The parser is rule-based.** It handles common shop phrases (tested), but unusual sentences may need correction on the confirmation card. Several entries in one sentence work when each part has its own amount.
 - **Reminders open WhatsApp/SMS on the shopkeeper's phone**; they are not sent automatically by a server (no paid SMS gateway yet).
-- **bKash is shown as a "Send Money" number**, not an integrated payment link (the bKash merchant API needs a business account).
+- **bKash is shown as a "Send Money" number**, not an integrated payment link (the bKash merchant API needs a business account). Customers can report a payment with its TrxID, but the owner checks the TrxID by hand in their own bKash app.
 - **Offline:** voice entries are queued and synced, and pages you opened before load from cache. The manual entry form and adding/editing customers still need internet.
 - No password reset flow yet, and one login per shop (no staff accounts).
