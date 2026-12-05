@@ -4,7 +4,7 @@ import { SettingsForm } from "@/components/settings-form";
 import { VoiceSettings } from "@/components/voice-settings";
 import { logout } from "@/app/actions/auth";
 import { getPrefs } from "@/lib/i18n-server";
-import { LangToggle, ThemePicker } from "@/components/prefs";
+import { LangToggle, TextSizeToggle, ThemePicker } from "@/components/prefs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
@@ -18,11 +18,12 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-2xl font-bold">{L("সেটিংস", "Settings")}</h1>
       <section className="card space-y-4 p-5" aria-labelledby="look">
-        <h2 id="look" className="text-lg font-bold">{L("🎨 ভাষা আর থিম", "🎨 Language and theme")}</h2>
+        <h2 id="look" className="text-lg font-bold">{L("🎨 ভাষা, লেখার আকার আর থিম", "🎨 Language, text size and theme")}</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted">{L("অ্যাপের ভাষা: বাংলা", "App language: English")}</p>
           <LangToggle />
         </div>
+        <TextSizeToggle />
         <ThemePicker />
       </section>
       <div className="card p-5">

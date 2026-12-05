@@ -137,12 +137,15 @@
 html {
   -webkit-tap-highlight-color: transparent;
 }
+html[data-size="large"] {
+  font-size: 118.75%; /* 19px: everything in rem grows */
+}
 
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.65;
   text-rendering: optimizeLegibility;
 }

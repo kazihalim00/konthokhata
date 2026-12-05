@@ -8,6 +8,7 @@ import { formatTimeBn, formatShortDateBn, sameDhakaDay } from "@/lib/time";
 import { VoiceEntryCard } from "@/components/voice-entry-card";
 import { SpeakButton } from "@/components/speak-button";
 import { DemoTour } from "@/components/demo-tour";
+import { QuickActions } from "@/components/quick-entry";
 import { getPrefs } from "@/lib/i18n-server";
 import { speakable } from "@/lib/summary";
 
@@ -46,7 +47,21 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
         <SpeakButton text={briefing} label={L("🔊 আজকের হিসাব শুনুন", "🔊 Hear today's summary")} />
       </section>
 
+      <QuickActions />
+
       {shop.isDemo && <DemoTour />}
+
+      {!shop.isDemo && d.customerCount === 0 && (
+        <section aria-labelledby="start" className="card border-2 border-emerald-200 bg-emerald-50 p-5">
+          <h2 id="start" className="text-xl font-bold">{L("👋 শুরু করুন, মাত্র ৩ ধাপ", "👋 Get started in 3 steps")}</h2>
+          <ol className="mt-3 space-y-3 text-lg">
+            <li>{L("১. উপরের লাল “বাকি দিলাম” চাপুন, অথবা 🎙️ চেপে বলুন: “করিম ৫০০ টাকা বাকি নিল”", "1. Tap the red “Gave credit” above, or tap 🎙️ and say: “করিম ৫০০ টাকা বাকি নিল”")}</li>
+            <li>{L("২. টাকা পেলে সবুজ “জমা পেলাম” চাপুন", "2. When you get paid, tap the green “Got payment”")}</li>
+            <li>{L("৩. কাস্টমারের পাতা থেকে এক চাপে WhatsApp-এ তাগাদা পাঠান", "3. Send a WhatsApp reminder from the customer's page in one tap")}</li>
+          </ol>
+          <p className="mt-3 text-muted">{L("কোথাও আটকে গেলে উপরের ❓ চাপুন।", "Stuck? Tap ❓ at the top.")}</p>
+        </section>
+      )}
 
       <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-6">

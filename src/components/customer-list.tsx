@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Avatar, Money, RiskBadge } from "./ui";
-import { normalizeName } from "@/lib/parser";
+import { normalizeName, phoneticScore } from "@/lib/parser";
 import { relativeDaysBn } from "@/lib/bangla";
 import { useI18n } from "./prefs";
 import type { RiskLevel } from "@/lib/risk";
@@ -29,7 +29,9 @@ export function CustomerList({ customers }: { customers: Row[] }) {
 
   const shown = useMemo(() => {
     const nq = normalizeName(q);
-    let list = customers.filter((c) => (!nq || normalizeName(c.name).includes(nq) || (c.phone ?? "").includes(q.trim())));
+    let list = customers.filter(
+      (c) => !nq || normalizeName(c.name).includes(nq) || (c.phone ?? "").includes(q.trim()) || (nq.length >= 3 && phoneticScore(q, c.name) >= 0.75),
+    );
     if (filter === "due") list = list.filter((c) => c.balance > 0);
     if (filter === "risky") list = list.filter((c) => c.level === "risky" || c.level === "watch");
     return [...list].sort((a, b) =>

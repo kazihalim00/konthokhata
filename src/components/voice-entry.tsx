@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { commitVoiceEntry } from "@/app/actions/ledger";
+import { commitVoiceEntry, undoEntries } from "@/app/actions/ledger";
+import { removeQueued } from "@/lib/offline-queue";
 import { matchCustomers, parseEntries, type ParsedEntry } from "@/lib/parser";
 import { enqueue, newClientRef } from "@/lib/offline-queue";
 import { useCustomers } from "./customers-context";
@@ -34,7 +35,8 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   const browserSupports = useSyncExternalStore(noopSubscribe, () => !!getRecognition(), () => null);
   const [blocked, setBlocked] = useState(false);
   const supported = blocked ? false : browserSupports;
-  const [saved, setSaved] = useState<{ customerId: string | null; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ customerId: string | null; text: string; refs: string[]; offline: boolean } | null>(null);
+  const [undone, setUndone] = useState(false);
   const [pending, startTransition] = useTransition();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const customers = useCustomers();
@@ -131,7 +133,8 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       L(`${e.name}-এর নামে ${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "বাকি" : "জমা"}`, `${formatTaka(e.payload.amount)} ${e.payload.type === "credit" ? "credit" : "payment"} for ${e.name}`);
     const done = (customerId: string | null, offline: boolean) => {
       const text = `${entries.map(sentence).join(", ")} ${offline ? L("ফোনে জমা রাখা হলো, নেট এলে খাতায় উঠবে।", "saved on this phone, will sync when online.") : L("লেখা হলো।", "recorded.")}`;
-      setSaved({ customerId: entries.length === 1 ? customerId : null, text });
+      setSaved({ customerId: entries.length === 1 ? customerId : null, text, refs: entries.map((e) => e.payload.clientRef), offline });
+      setUndone(false);
       setPhase("saved");
       void speak(text.replace(/৳([০-৯,]+)/g, "$1 টাকা").replace(/৳([0-9,]+)/g, "$1 taka"));
     };
@@ -239,7 +242,26 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
       {phase === "saved" && saved && (
         <div className="space-y-4 py-4 text-center" role="status">
           <p className="text-5xl" aria-hidden>✅</p>
-          <p className="text-xl font-semibold">{saved.text}</p>
+          <p className="text-xl font-semibold">{undone ? L("ঠিক আছে, এন্ট্রিটা মুছে ফেলা হয়েছে।", "OK, the entry was removed.") : saved.text}</p>
+          {!undone && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  if (saved.offline) removeQueued(saved.refs);
+                  else {
+                    const res = await undoEntries(saved.refs);
+                    if (!res.ok) return setError(m(res.error));
+                  }
+                  setUndone(true);
+                })
+              }
+              className="mx-auto block rounded-lg px-3 py-2 text-credit underline underline-offset-4"
+            >
+              {L("↩ ভুল হয়েছে? মুছে দিন", "↩ Mistake? Undo")}
+            </button>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={reset} className="btn-primary">{L("🎙️ আরেকটা বলুন", "🎙️ Say another")}</button>
             {saved.customerId ? (
@@ -274,7 +296,7 @@ function DraftEditor({ draft, index, total, onChange }: { draft: Draft; index: n
             <label key={m.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === m.id ? "border-brand bg-rose-50" : "border-line bg-surface"}`}>
               <input type="radio" name={`${id}-cust`} value={m.id} checked={draft.customerChoice === m.id} onChange={() => onChange({ customerChoice: m.id })} className="size-5 accent-brand" />
               <span className="font-medium">{m.name}</span>
-              {m.score >= 0.9 && <span className="ml-auto text-xs text-emerald-700">{L("মিলেছে", "Match")}</span>}
+              {m.score >= 0.75 && <span className="ml-auto text-xs text-emerald-700">{L("মিলেছে", "Match")}</span>}
             </label>
           ))}
           <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${draft.customerChoice === "new" ? "border-brand bg-rose-50" : "border-line bg-surface"}`}>

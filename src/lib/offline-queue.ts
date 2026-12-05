@@ -8,6 +8,7 @@ export interface QueuedEntry {
   amount: number;
   note: string | null;
   createdAt: string;
+  source?: "voice" | "manual";
 }
 
 const KEY = "bk:queue";
@@ -28,6 +29,10 @@ function write(list: QueuedEntry[]) {
 
 export function enqueue(entry: QueuedEntry) {
   write([...read(), entry]);
+}
+
+export function removeQueued(clientRefs: string[]) {
+  write(read().filter((e) => !clientRefs.includes(e.clientRef)));
 }
 
 export function queued(): QueuedEntry[] {

@@ -4,6 +4,9 @@ import { formatTaka, toBanglaDigits } from "./bangla";
 export type Lang = "bn" | "en";
 export const LANG_COOKIE = "bk_lang";
 export const THEME_COOKIE = "bk_theme";
+export const SIZE_COOKIE = "bk_size";
+export type TextSize = "normal" | "large";
+export const isSize = (v: unknown): v is TextSize => v === "normal" || v === "large";
 
 export const THEMES = [
   { id: "classic", bn: "হালখাতা লাল", en: "Halkhata Red", colors: ["#fbf7ef", "#9f1239", "#047857"] },
@@ -37,6 +40,7 @@ const MSG_EN: Record<string, string> = {
   "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে": "Password must be at least 6 characters",
   "এই নম্বরে আগেই অ্যাকাউন্ট আছে, লগইন করুন": "An account already exists for this number, please log in",
   "মোবাইল নম্বর বা পাসওয়ার্ড ভুল": "Wrong mobile number or password",
+  "মুছে ফেলা হয়েছে": "Deleted",
 };
 
 export interface I18n {

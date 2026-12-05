@@ -39,7 +39,7 @@ export function SyncStatus() {
 
   useEffect(() => {
     if (!online || pending === 0) return;
-    flushQueue((e) => commitVoiceEntry({ customerId: e.customerId, newCustomerName: e.newCustomerName, type: e.type, amount: e.amount, note: e.note, clientRef: e.clientRef, createdAt: e.createdAt })).then((n) => {
+    flushQueue((e) => commitVoiceEntry({ customerId: e.customerId, newCustomerName: e.newCustomerName, type: e.type, amount: e.amount, note: e.note, clientRef: e.clientRef, createdAt: e.createdAt, source: e.source })).then((n) => {
       if (mounted.current && n > 0) {
         setJustSynced(n);
         router.refresh();

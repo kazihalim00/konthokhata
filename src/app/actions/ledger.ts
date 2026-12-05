@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,7 +9,7 @@ import { db, schema } from "@/db";
 import { requireShop } from "@/lib/dal";
 import { normalizeBdPhone } from "@/lib/phone";
 import { parseBanglaNumber } from "@/lib/bangla";
-import { normalizeName } from "@/lib/parser";
+import { normalizeName, phoneticScore } from "@/lib/parser";
 import { listCustomerNames } from "@/lib/queries";
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
@@ -130,6 +130,7 @@ const voiceCommitSchema = z.object({
   note: z.string().trim().max(200).nullable().optional(),
   clientRef: z.string().min(8).max(64).optional(),
   createdAt: z.string().datetime().optional(), // when it was spoken (offline queue)
+  source: z.enum(["voice", "manual"]).optional(),
 });
 
 export async function commitVoiceEntry(input: z.input<typeof voiceCommitSchema>): Promise<ActionResult> {
@@ -151,8 +152,11 @@ export async function commitVoiceEntry(input: z.input<typeof voiceCommitSchema>)
   let customerId = data.customerId;
   if (!customerId) {
     if (!data.newCustomerName) return { ok: false, error: "কাস্টমার বেছে নিন" };
-    // Reuse a customer with exactly the same name (e.g. two offline entries for a new person)
-    const existing = (await listCustomerNames(shop.id)).find((c) => normalizeName(c.name) === normalizeName(data.newCustomerName!));
+    // Reuse a customer with the same name, also across scripts ("Karim" = "করিম"),
+    // e.g. two offline entries for a new person.
+    const existing = (await listCustomerNames(shop.id)).find(
+      (c) => normalizeName(c.name) === normalizeName(data.newCustomerName!) || phoneticScore(c.name, data.newCustomerName!) >= 0.88,
+    );
     if (existing) customerId = existing.id;
     else {
       const [c] = await db
@@ -176,12 +180,37 @@ export async function commitVoiceEntry(input: z.input<typeof voiceCommitSchema>)
     type: data.type,
     amount: data.amount,
     note: data.note ?? null,
-    source: "voice",
+    source: data.source ?? "voice",
     clientRef: data.clientRef ?? null,
     ...(createdAt ? { createdAt } : {}),
   });
   revalidateAll(customerId);
   return { ok: true, id: customerId };
+}
+
+/**
+ * "ভুল হয়েছে? মুছে দিন": undo entries just saved from the voice/quick dialog.
+ * Only entries of this shop from the last 15 minutes; a customer that was
+ * created by that entry and now has no transactions is removed too.
+ */
+export async function undoEntries(clientRefs: string[]): Promise<ActionResult> {
+  const shop = await requireShop();
+  const refs = clientRefs.filter((r) => typeof r === "string" && r.length >= 8 && r.length <= 64).slice(0, 10);
+  if (!refs.length) return { ok: false, error: "তথ্য অসম্পূর্ণ" };
+  const since = new Date(Date.now() - 15 * 60_000);
+  const removed = await db
+    .delete(schema.transactions)
+    .where(and(eq(schema.transactions.shopId, shop.id), inArray(schema.transactions.clientRef, refs), gte(schema.transactions.createdAt, since)))
+    .returning({ customerId: schema.transactions.customerId });
+  for (const customerId of new Set(removed.map((r) => r.customerId))) {
+    const [left] = await db.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.customerId, customerId)).limit(1);
+    if (!left)
+      await db
+        .delete(schema.customers)
+        .where(and(eq(schema.customers.id, customerId), eq(schema.customers.shopId, shop.id), gte(schema.customers.createdAt, since)));
+    revalidateAll(customerId);
+  }
+  return { ok: true, message: "মুছে ফেলা হয়েছে" };
 }
 
 // ---------- reminders & settings ----------

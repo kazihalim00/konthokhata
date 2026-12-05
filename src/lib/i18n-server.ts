@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { isLang, isTheme, LANG_COOKIE, makeI18n, THEME_COOKIE, type ThemeId } from "./i18n";
+import { isLang, isSize, isTheme, LANG_COOKIE, makeI18n, SIZE_COOKIE, THEME_COOKIE, type ThemeId } from "./i18n";
 
 /** Per-request language/theme from cookies. Default: Bangla, classic theme. */
 export const getPrefs = cache(async () => {
@@ -10,5 +10,6 @@ export const getPrefs = cache(async () => {
   const t = jar.get(THEME_COOKIE)?.value;
   const lang = isLang(l) ? l : "bn";
   const theme: ThemeId = isTheme(t) ? t : "classic";
-  return { ...makeI18n(lang), theme };
+  const s = jar.get(SIZE_COOKIE)?.value;
+  return { ...makeI18n(lang), theme, size: isSize(s) ? s : ("normal" as const) };
 });

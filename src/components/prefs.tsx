@@ -2,14 +2,15 @@
 
 import { createContext, useContext, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { makeI18n, THEMES, type I18n, type Lang, type ThemeId } from "@/lib/i18n";
-import { setLanguage, setTheme as saveTheme } from "@/app/actions/prefs";
+import { makeI18n, THEMES, type I18n, type Lang, type TextSize, type ThemeId } from "@/lib/i18n";
+import { setLanguage, setTextSize, setTheme as saveTheme } from "@/app/actions/prefs";
 
-type Prefs = I18n & { theme: ThemeId; changeTheme: (t: ThemeId) => void };
-const Ctx = createContext<Prefs>({ ...makeI18n("bn"), theme: "classic", changeTheme: () => {} });
+type Prefs = I18n & { theme: ThemeId; changeTheme: (t: ThemeId) => void; size: TextSize; changeSize: (s: TextSize) => void };
+const Ctx = createContext<Prefs>({ ...makeI18n("bn"), theme: "classic", changeTheme: () => {}, size: "normal", changeSize: () => {} });
 
-export function PrefsProvider({ lang, theme: initialTheme, children }: { lang: Lang; theme: ThemeId; children: React.ReactNode }) {
+export function PrefsProvider({ lang, theme: initialTheme, size: initialSize, children }: { lang: Lang; theme: ThemeId; size: TextSize; children: React.ReactNode }) {
   const [theme, setThemeState] = useState(initialTheme);
+  const [size, setSizeState] = useState(initialSize);
   const value = useMemo<Prefs>(
     () => ({
       ...makeI18n(lang),
@@ -19,8 +20,14 @@ export function PrefsProvider({ lang, theme: initialTheme, children }: { lang: L
         document.documentElement.dataset.theme = t;
         void saveTheme(t);
       },
+      size,
+      changeSize: (s) => {
+        setSizeState(s);
+        document.documentElement.dataset.size = s;
+        void setTextSize(s);
+      },
     }),
-    [lang, theme],
+    [lang, theme, size],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -83,6 +90,29 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
         })}
       </div>
     </fieldset>
+  );
+}
+
+/** "বড় লেখা" switch for people who find the text small. */
+export function TextSizeToggle() {
+  const { size, changeSize, L } = useI18n();
+  const large = size === "large";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={large}
+      onClick={() => changeSize(large ? "normal" : "large")}
+      className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 text-left"
+    >
+      <span>
+        <span className="block font-medium">{L("🔍 বড় লেখা", "🔍 Large text")}</span>
+        <span className="block text-sm text-muted">{L("চোখে কম দেখলে চালু করুন", "Turn on if the text is hard to read")}</span>
+      </span>
+      <span aria-hidden className={`relative h-7 w-12 shrink-0 rounded-full transition ${large ? "bg-brand" : "bg-stone-300"}`}>
+        <span className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${large ? "left-6" : "left-1"}`} />
+      </span>
+    </button>
   );
 }
 

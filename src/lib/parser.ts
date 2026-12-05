@@ -158,6 +158,112 @@ export function normalizeName(name: string): string {
     .trim();
 }
 
+// ---------- English <-> Bangla name matching ----------
+// "Karim" typed in English and "করিম" spoken in Bangla must be the same customer.
+// Both are reduced to a consonant skeleton ("krm"); vowels and y/w glides are
+// dropped because Bangla's inherent vowel and English spellings vary too much.
+
+const BN_CONS: Record<string, string> = {
+  "ক": "k",
+  "খ": "k",
+  "গ": "g",
+  "ঘ": "g",
+  "ঙ": "n",
+  "চ": "c",
+  "ছ": "c",
+  "জ": "j",
+  "ঝ": "j",
+  "ঞ": "n",
+  "ট": "t",
+  "ঠ": "t",
+  "ড": "d",
+  "ঢ": "d",
+  "ণ": "n",
+  "ত": "t",
+  "থ": "t",
+  "দ": "d",
+  "ধ": "d",
+  "ন": "n",
+  "প": "p",
+  "ফ": "f",
+  "ব": "b",
+  "ভ": "b",
+  "ম": "m",
+  "য": "j",
+  "র": "r",
+  "ল": "l",
+  "শ": "s",
+  "ষ": "s",
+  "স": "s",
+  "হ": "h",
+  "ড়": "r",
+  "ঢ়": "r",
+  "য়": "",
+  "ৎ": "t",
+  "ং": "n",
+  "ঃ": "",
+  "ঁ": "",
+};
+const LATIN_DIGRAPHS: Record<string, string> = { sh: "s", ch: "c", kh: "k", gh: "g", th: "t", dh: "d", ph: "f", bh: "b", jh: "j" };
+
+function latinSkeleton(w: string): string {
+  return w
+    .replace(/[^a-z]/g, "")
+    .replace(/sh|ch|kh|gh|th|dh|ph|bh|jh/g, (m) => LATIN_DIGRAPHS[m])
+    .replace(/ck|q/g, "k")
+    .replace(/z/g, "j")
+    .replace(/v/g, "b")
+    .replace(/x/g, "ks")
+    .replace(/[aeiouyw]/g, "");
+}
+
+/** Consonant skeleton of one word, script-independent: "Karim" / "করিম" -> "krm". */
+export function phoneticKey(word: string): string {
+  const w = word.normalize("NFC").toLowerCase();
+  let out = "";
+  if (/[a-z]/.test(w)) {
+    out = latinSkeleton(w);
+  } else {
+    for (const ch of w.normalize("NFC")) {
+      // য় may arrive decomposed (য + ়); treat it as a glide
+      if (ch === "\u09BC") {
+        // nukta: য+় = য় (glide), ড+় = ড়, ঢ+় = ঢ়
+        if (out.endsWith("j")) out = out.slice(0, -1);
+        else if (out.endsWith("d")) out = out.slice(0, -1) + "r";
+        continue;
+      }
+      out += BN_CONS[ch] ?? "";
+    }
+  }
+  // collapse doubled letters (Hassan, মোহাম্মদ)
+  return out.replace(/(.)\1+/g, "$1");
+}
+
+function phoneticWords(name: string): string[] {
+  return normalizeBangla(name)
+    .toLowerCase()
+    .split(" ")
+    .filter((w) => w && !HONORIFICS.has(w))
+    .map(phoneticKey)
+    .filter((k) => k.length > 0);
+}
+
+/** 0..1 similarity of two names across scripts (Karim Mia ~ করিম মিয়া). */
+export function phoneticScore(a: string, b: string): number {
+  const qa = phoneticWords(a);
+  const qb = phoneticWords(b);
+  if (!qa.length || !qb.length) return 0;
+  const fa = qa.join(" ");
+  const fb = qb.join(" ");
+  if (fa === fb && fa.replace(/ /g, "").length >= 2) return 0.88;
+  // the spoken name is usually just the first name
+  if (qa[0].length >= 2 && qb.includes(qa[0])) return qa.length === 1 ? 0.82 : 0.78;
+  if (qb[0].length >= 2 && qa.includes(qb[0])) return 0.78;
+  const d = levenshtein(qa[0], qb[0]);
+  if (qa[0].length >= 3 && d === 1) return 0.68;
+  return 0;
+}
+
 export function levenshtein(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
@@ -197,6 +303,7 @@ export function matchCustomers<T extends NamedCustomer>(query: string, customers
         const d = Math.min(levenshtein(q, n), levenshtein(q, first));
         score = 1 - d / Math.max(q.length, first.length, 1);
       }
+      score = Math.max(score, phoneticScore(query, c.name));
       return { customer: c, score };
     })
     .filter((r) => r.score >= 0.6)

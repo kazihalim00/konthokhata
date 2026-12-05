@@ -36,10 +36,16 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               <span className="block font-semibold text-ink">{shop.name}</span>
               {shop.isDemo && <span className="text-xs text-amber-700">{L("ডেমো দোকান, প্রতি রাতে রিসেট হয়", "Demo shop, resets every night")}</span>}
             </p>
+            <Link href="/app/help" className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-lg hover:bg-stone-100" aria-label={L("সাহায্য", "Help")} title={L("সাহায্য", "Help")}>
+              <span aria-hidden>❓</span>
+            </Link>
             <PrefsMenu />
           </div>
         </div>
-        <div className="hidden justify-end px-8 pt-3 lg:flex">
+        <div className="hidden justify-end gap-2 px-8 pt-3 lg:flex">
+          <Link href="/app/help" className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-lg hover:bg-stone-100" aria-label={L("সাহায্য", "Help")} title={L("সাহায্য", "Help")}>
+            <span aria-hidden>❓</span>
+          </Link>
           <PrefsMenu />
         </div>
         <SyncStatus />

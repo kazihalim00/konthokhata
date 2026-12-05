@@ -1,6 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useMemo, useState } from "react";
+import Link from "next/link";
+import { matchCustomers } from "@/lib/parser";
+import { useCustomers } from "./customers-context";
 import { createCustomer, updateCustomer, type ActionResult } from "@/app/actions/ledger";
 import { useI18n } from "./prefs";
 
@@ -8,11 +11,31 @@ export function CustomerForm({ customer }: { customer?: { id: string; name: stri
   const action = customer ? updateCustomer.bind(null, customer.id) : createCustomer;
   const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(action, undefined);
   const { L, m } = useI18n();
+  const all = useCustomers();
+  const [name, setName] = useState(customer?.name ?? "");
+  const similar = useMemo(
+    () => (name.trim().length >= 2 ? matchCustomers(name, all, 3).filter((r) => r.score >= 0.75 && r.customer.id !== customer?.id) : []),
+    [name, all, customer?.id],
+  );
   return (
     <form action={formAction} className="space-y-4">
       <div>
         <label htmlFor="c-name" className="label">{L("নাম *", "Name *")}</label>
-        <input id="c-name" name="name" defaultValue={customer?.name} required className="input" placeholder={L("যেমন: করিম মিয়া", "e.g. Karim Mia")} />
+        <input id="c-name" name="name" value={name} onChange={(e) => setName(e.target.value)} required className="input" placeholder={L("যেমন: করিম মিয়া", "e.g. Karim Mia")} aria-describedby="c-name-similar" />
+        <div id="c-name-similar" aria-live="polite">
+          {similar.length > 0 && (
+            <div className="mt-2 rounded-xl bg-amber-50 p-3 text-amber-950">
+              <p className="font-medium">{L("⚠️ এই নামে আগেই কাস্টমার আছে। একই মানুষ হলে নতুন না বানিয়ে তাঁর পাতায় যান:", "⚠️ A customer with this name already exists. If it is the same person, open their page instead:")}</p>
+              <ul className="mt-1 space-y-1">
+                {similar.map((r) => (
+                  <li key={r.customer.id}>
+                    <Link href={`/app/customers/${r.customer.id}`} className="font-semibold underline">{r.customer.name} →</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
       <div>
         <label htmlFor="c-phone" className="label">{L("মোবাইল (রিমাইন্ডার পাঠাতে)", "Mobile (for reminders)")}</label>
