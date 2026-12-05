@@ -6,6 +6,7 @@ import { LangToggle } from "@/components/prefs";
 import { PrintButton } from "@/components/print-button";
 import { formatDateTimeBn } from "@/lib/time";
 import { Logo } from "@/components/ui";
+import { telegramBotUsername } from "@/lib/notify";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
@@ -19,6 +20,7 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
   if (!s) notFound();
   const recent = [...s.txns].reverse().slice(0, 50);
   const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
+  const bot = await telegramBotUsername();
   return (
     <main id="main" className="mx-auto max-w-lg space-y-4 px-4 py-6">
       <div className="flex items-center justify-between">
@@ -39,6 +41,16 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
           </p>
         )}
       </section>
+      {bot && (
+        <a
+          href={`https://t.me/${bot}?start=${token}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn w-full bg-[#1b6c9c] text-white hover:bg-[#155a82] print-hide"
+        >
+          {s.telegramLinked ? L("✓ Telegram নোটিফিকেশন চালু আছে", "✓ Telegram alerts are on") : L("📲 Telegram-এ হিসাবের নোটিফিকেশন নিন (ফ্রি)", "📲 Get statement alerts on Telegram (free)")}
+        </a>
+      )}
       <section className="card divide-y divide-line" aria-label={L("লেনদেন", "Transactions")}>
         {recent.map((t) => (
           <div key={t.id} className="flex items-center justify-between p-4">

@@ -17,6 +17,9 @@ import { getPrefs } from "@/lib/i18n-server";
 import { describePattern, isGoodDay, nextGoodDay } from "@/lib/payday";
 import { daysSince, formatDateTimeBn, formatShortDateBn } from "@/lib/time";
 import { buildReminderText } from "@/lib/reminder";
+import { AutoRemindCard } from "@/components/auto-remind-card";
+import { nextAutoDate } from "@/lib/auto-remind";
+import { pickChannel, telegramBotUsername } from "@/lib/notify";
 
 export async function generateMetadata({ params }: PageProps<"/app/customers/[id]">): Promise<Metadata> {
   const shop = await requireShop();
@@ -31,8 +34,9 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await getCustomerDetail(shop.id, id);
   if (!d) notFound();
-  const { customer, txns, balance, risk, payPattern, lastReminder } = d;
+  const { customer, txns, balance, risk, payPattern, lastReminder, autoHistory } = d;
   const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
+  const botName = await telegramBotUsername();
   const origin = await getOrigin();
   const statementUrl = `${origin}/k/${customer.shareToken}`;
   const tone = risk.oldestUnpaidDays > 60 ? "firm" : "polite";
@@ -97,6 +101,24 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
             lastReminder={lastReminder ? relativeDaysBn(daysSince(lastReminder.createdAt), lang) : null}
           />
         </section>
+      )}
+
+      {(balance > 0 || customer.autoRemind) && (
+        <AutoRemindCard
+          customerId={customer.id}
+          enabled={customer.autoRemind}
+          everyDays={customer.autoEveryDays}
+          channel={shop.isDemo ? (customer.telegramChatId ? "telegram" : "whatsapp") : pickChannel(customer)}
+          telegramLinked={!!customer.telegramChatId}
+          telegramOptInUrl={botName ? `https://t.me/${botName}?start=${customer.shareToken}` : null}
+          nextDate={formatShortDateBn(
+            nextAutoDate({ everyDays: customer.autoEveryDays, lastReminderAt: lastReminder?.createdAt ?? null, payPattern }, new Date(), nextGoodDay),
+            lang,
+          )}
+          history={autoHistory.map((h) => ({ id: h.id, when: formatDateTimeBn(h.createdAt, lang), channel: h.channel, status: h.status }))}
+          isDemo={shop.isDemo}
+          hasDue={balance > 0}
+        />
       )}
 
       {balance >= 200 && (

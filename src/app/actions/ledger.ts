@@ -215,7 +215,7 @@ export async function undoEntries(clientRefs: string[]): Promise<ActionResult> {
 
 // ---------- reminders & settings ----------
 
-export async function logReminder(customerId: string, channel: "whatsapp" | "sms", amount: number) {
+export async function logReminder(customerId: string, channel: "whatsapp" | "sms" | "telegram", amount: number) {
   const shop = await requireShop();
   if (!(await assertCustomer(shop.id, customerId))) return;
   await db.insert(schema.reminders).values({ shopId: shop.id, customerId, channel, amount: Math.max(0, Math.round(amount)) });

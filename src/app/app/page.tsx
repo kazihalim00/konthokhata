@@ -12,6 +12,9 @@ import { QuickActions } from "@/components/quick-entry";
 import { describePattern } from "@/lib/payday";
 import { getPrefs } from "@/lib/i18n-server";
 import { speakable } from "@/lib/summary";
+import { AutoPanel } from "@/components/auto-panel";
+import { buildReminderText } from "@/lib/reminder";
+import { getOrigin } from "@/lib/origin";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
@@ -24,6 +27,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
   const d = await getDashboard(shop.id);
   const now = new Date();
   const { L, n, taka: formatTaka, lang } = await getPrefs();
+  const origin = await getOrigin();
   const names = d.followUps.slice(0, 3).map((c) => c.name).join(", ");
   const briefing = speakable([
     L(`আসসালামু আলাইকুম ${shop.ownerName}।`, `Hello ${shop.ownerName}.`),
@@ -85,6 +89,18 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       <TrendChart days={d.trend} />
       </div>
       <div className="space-y-6">
+
+      <AutoPanel
+        enabled={d.auto.enabled}
+        sentToday={d.auto.sentToday}
+        queue={d.auto.queue.map((c) => ({
+          id: c.id,
+          name: c.name,
+          balance: c.balance,
+          phone: c.phone,
+          text: buildReminderText({ customerName: c.name, shopName: shop.name, balance: c.balance, bkashNumber: shop.bkashNumber, statementUrl: `${origin}/k/${c.shareToken}` }),
+        }))}
+      />
 
       {d.goodDayToAsk.length > 0 && (
         <section aria-labelledby="goodday" className="card border-2 border-emerald-200 p-5">

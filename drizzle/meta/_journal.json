@@ -15,6 +15,13 @@
       "when": 1796407827541,
       "tag": "0001_client_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796457772904,
+      "tag": "0002_auto_remind",
+      "breakpoints": true
     }
   ]
 }

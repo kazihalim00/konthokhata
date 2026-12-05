@@ -77,6 +77,7 @@ export async function seedDemo(db: DB) {
     return 0;
   };
 
+  const autoRows: (typeof schema.reminders.$inferInsert)[] = [];
   for (const [idx, p] of PEOPLE.entries()) {
     const startDaysAgo = p.profile === "new" ? 2 : 100 + Math.floor(rand() * 20);
     const [c] = await db
@@ -87,6 +88,9 @@ export async function seedDemo(db: DB) {
         phone: p.phone,
         note: p.note ?? null,
         shareToken: idx === 0 ? "demo-karim" : randomBytes(9).toString("base64url"),
+        // Auto reminders on for the customers who need nudging, so the feature has history.
+        autoRemind: p.profile === "slow" || p.profile === "bad" || p.payOn === "monthStart",
+        autoEveryDays: p.profile === "bad" ? 7 : 15,
         createdAt: shopTime(startDaysAgo + 1),
       })
       .returning();
@@ -114,6 +118,10 @@ export async function seedDemo(db: DB) {
       }
       day -= gap + Math.floor(rand() * 6);
     }
+    if ((p.profile === "slow" || p.profile === "bad") && open > 0) {
+      for (const daysAgo of p.profile === "bad" ? [15, 8, 1] : [17, 2])
+        autoRows.push({ shopId, customerId: c.id, channel: "whatsapp", amount: open, auto: true, status: "simulated", createdAt: shopTime(daysAgo) });
+    }
     if (p.profile === "cleared" && open > 0) {
       txRows.push({ shopId, customerId: c.id, type: "payment", amount: open, note: "সব শোধ", source: "manual", createdAt: shopTime(1) });
     }
@@ -121,5 +129,6 @@ export async function seedDemo(db: DB) {
   // Make sure payments never exceed the time-ordered balance by sorting (not required, but nicer)
   txRows.sort((a, b) => (a.createdAt as Date).getTime() - (b.createdAt as Date).getTime());
   for (let i = 0; i < txRows.length; i += 200) await db.insert(schema.transactions).values(txRows.slice(i, i + 200));
+  if (autoRows.length) await db.insert(schema.reminders).values(autoRows);
   return { shopId, customers: PEOPLE.length, transactions: txRows.length };
 }

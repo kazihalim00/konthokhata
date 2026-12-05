@@ -21,6 +21,11 @@ export const customers = pgTable(
     phone: text("phone"),
     note: text("note"),
     shareToken: text("share_token").notNull().unique(),
+    // Auto reminders: sent by the daily cron when a due is old enough.
+    autoRemind: boolean("auto_remind").notNull().default(false),
+    autoEveryDays: integer("auto_every_days").notNull().default(7),
+    // Set when the customer opts in via the Telegram bot (t.me/<bot>?start=<shareToken>).
+    telegramChatId: text("telegram_chat_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("customers_shop_idx").on(t.shopId)],
@@ -50,8 +55,12 @@ export const reminders = pgTable("reminders", {
   id: uuid("id").primaryKey().defaultRandom(),
   shopId: uuid("shop_id").notNull().references(() => shops.id, { onDelete: "cascade" }),
   customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
-  channel: text("channel", { enum: ["whatsapp", "sms"] }).notNull(),
+  channel: text("channel", { enum: ["whatsapp", "sms", "telegram"] }).notNull(),
   amount: integer("amount").notNull(),
+  auto: boolean("auto").notNull().default(false),
+  // sent | failed | simulated (demo shop) | manual (owner tapped a wa.me/sms link)
+  status: text("status", { enum: ["sent", "failed", "simulated", "manual"] }).notNull().default("manual"),
+  error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

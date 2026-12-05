@@ -5,6 +5,8 @@ import { VoiceSettings } from "@/components/voice-settings";
 import { logout } from "@/app/actions/auth";
 import { getPrefs } from "@/lib/i18n-server";
 import { LangToggle, TextSizeToggle, ThemePicker } from "@/components/prefs";
+import { channelsConfigured } from "@/lib/notify";
+import { ConnectTelegramButton } from "@/components/connect-telegram";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { L } = await getPrefs();
@@ -30,6 +32,7 @@ export default async function SettingsPage() {
         <SettingsForm shop={{ name: shop.name, ownerName: shop.ownerName, bkashNumber: shop.bkashNumber }} />
       </div>
       <VoiceSettings />
+      <AutoChannels />
       <section className="card space-y-3 p-5" aria-labelledby="backup">
         <h2 id="backup" className="text-lg font-bold">{L("📥 খাতার ব্যাকআপ (Excel)", "📥 Ledger backup (Excel)")}</h2>
         <p className="text-muted">{L("পুরো হিসাব নিজের ফোন বা কম্পিউটারে রেখে দিন। ফাইলটা Excel বা Google Sheets-এ খোলে।", "Keep a copy of your whole ledger. The file opens in Excel or Google Sheets.")}</p>
@@ -50,5 +53,37 @@ export default async function SettingsPage() {
         <button className="btn-outline w-full">Logout</button>
       </form>
     </div>
+  );
+}
+
+async function AutoChannels() {
+  const { L } = await getPrefs();
+  const on = channelsConfigured();
+  const rows: [string, boolean, string, string][] = [
+    ["Telegram", on.telegram, "ফ্রি। কাস্টমার হিসাবের লিংক থেকে একবার চাপ দিলেই অটো মেসেজ পান।", "Free. The customer taps once on their statement link to get automatic messages."],
+    ["WhatsApp (Cloud API)", on.whatsapp, "Meta Business অ্যাকাউন্ট আর অনুমোদিত টেমপ্লেট লাগে। প্রতি মেসেজে Meta-র চার্জ আছে।", "Needs a Meta Business account and an approved template. Meta charges per message."],
+    ["SMS", on.sms, "যেকোনো বাংলাদেশি বাল্ক SMS গেটওয়ে (বিকাশে রিচার্জ করা যায়)।", "Any Bangladeshi bulk SMS gateway (top up with bKash)."],
+  ];
+  return (
+    <section className="card space-y-3 p-5" aria-labelledby="auto-ch">
+      <h2 id="auto-ch" className="text-lg font-bold">{L("🤖 অটো তাগাদার চ্যানেল", "🤖 Auto reminder channels")}</h2>
+      <p className="text-muted">
+        {L("প্রতিদিন সকাল ১০টায় অ্যাপ নিজে দেখে কার তাগাদার দিন এসেছে, আর চালু থাকা চ্যানেলে মেসেজ পাঠায়। কোনো চ্যানেল চালু না থাকলে ড্যাশবোর্ডে এক চাপের WhatsApp তালিকা আসে।", "Every day at 10 AM the app checks who is due and messages them on the channels that are on. With none on, the dashboard shows a one-tap WhatsApp list.")}
+      </p>
+      <ul className="divide-y divide-line">
+        {rows.map(([name, ok, bn, en]) => (
+          <li key={name} className="flex items-start justify-between gap-3 py-2">
+            <div>
+              <p className="font-semibold">{name}</p>
+              <p className="text-sm text-muted">{L(bn, en)}</p>
+            </div>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${ok ? "bg-emerald-100 text-emerald-900" : "bg-stone-100 text-stone-700"}`}>
+              {ok ? L("চালু", "On") : L("বন্ধ", "Off")}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {on.telegram && <ConnectTelegramButton />}
+    </section>
   );
 }

@@ -7,6 +7,8 @@ import { assessRisk, computeBalance, type RiskResult } from "./risk";
 import { buildMonthlySummary } from "./summary";
 import { findPayPattern, isGoodDay, type PayPattern } from "./payday";
 import { dhakaParts, sameDhakaDay, sameDhakaMonth } from "./time";
+import { decideAutoReminder } from "./auto-remind";
+import { pickChannel } from "./notify";
 
 export interface CustomerRow {
   id: string;
@@ -19,6 +21,10 @@ export interface CustomerRow {
   txnCount: number;
   risk: RiskResult;
   payPattern: PayPattern | null;
+  autoRemind: boolean;
+  autoEveryDays: number;
+  telegramChatId: string | null;
+  lastPaymentAt: Date | null;
 }
 
 async function loadShopData(shopId: string) {
@@ -51,6 +57,10 @@ export async function getCustomerRows(shopId: string): Promise<CustomerRow[]> {
       txnCount: list.length,
       risk: assessRisk(list, new Date(), lang),
       payPattern: findPayPattern(list.filter((t) => t.type === "payment").map((t) => t.createdAt)),
+      autoRemind: c.autoRemind,
+      autoEveryDays: c.autoEveryDays,
+      telegramChatId: c.telegramChatId,
+      lastPaymentAt: list.filter((t) => t.type === "payment").at(-1)?.createdAt ?? null,
     };
   });
 }
@@ -89,7 +99,33 @@ export async function getDashboard(shopId: string) {
     .sort((a, b) => a.risk.score - b.risk.score)
     .slice(0, 5);
 
+  // Auto reminders: who is due today but has no automatic channel (one-tap list),
+  // and how many went out automatically today.
+  const reminders = await db
+    .select({ customerId: schema.reminders.customerId, createdAt: schema.reminders.createdAt, status: schema.reminders.status, auto: schema.reminders.auto })
+    .from(schema.reminders)
+    .where(eq(schema.reminders.shopId, shopId))
+    .orderBy(desc(schema.reminders.createdAt));
+  const lastRem = new Map<string, Date>();
+  reminders.forEach((r) => {
+    if (r.status !== "failed" && !lastRem.has(r.customerId)) lastRem.set(r.customerId, r.createdAt);
+  });
+  const autoRows = rows.filter((r) => r.autoRemind);
+  const autoQueue = autoRows.filter(
+    (r) =>
+      !pickChannel(r) &&
+      decideAutoReminder(
+        { balance: r.balance, autoRemind: true, everyDays: r.autoEveryDays, lastReminderAt: lastRem.get(r.id) ?? null, lastPaymentAt: r.lastPaymentAt, payPattern: r.payPattern },
+        now,
+      ).send,
+  );
+
   return {
+    auto: {
+      enabled: autoRows.length,
+      sentToday: reminders.filter((r) => r.auto && (r.status === "sent" || r.status === "simulated") && sameDhakaDay(r.createdAt, now)).length,
+      queue: autoQueue,
+    },
     totalDue,
     customersWithDue: rows.filter((r) => r.balance > 0).length,
     customerCount: rows.length,
@@ -132,6 +168,12 @@ export async function getCustomerDetail(shopId: string, customerId: string) {
     risk: assessRisk(txns, new Date(), (await getPrefs()).lang),
     payPattern: findPayPattern(txns.filter((t) => t.type === "payment").map((t) => t.createdAt)),
     lastReminder: lastReminder[0] ?? null,
+    autoHistory: await db
+      .select()
+      .from(schema.reminders)
+      .where(and(eq(schema.reminders.customerId, customerId), eq(schema.reminders.auto, true)))
+      .orderBy(desc(schema.reminders.createdAt))
+      .limit(5),
   };
 }
 
@@ -172,6 +214,7 @@ export async function getStatementByToken(token: string) {
     shopName: row.shop.name,
     shopPhone: row.shop.phone,
     bkashNumber: row.shop.bkashNumber,
+    telegramLinked: !!row.customer.telegramChatId,
     txns,
     balance: computeBalance(txns),
   };
