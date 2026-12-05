@@ -29,3 +29,14 @@ describe("normalizeScan", () => {
     expect(normalizeScan({ rows: many })).toHaveLength(100);
   });
 });
+
+import { buildScanPrompt, SCAN_PROMPT } from "@/lib/khata-scan";
+describe("buildScanPrompt", () => {
+  it("lists known customers so handwriting snaps to real names", () => {
+    const p = buildScanPrompt(["করিম মিয়া", "রহিমা \"বেগম\""]);
+    expect(p).toContain("করিম মিয়া");
+    expect(p).toContain("রহিমা  বেগম");
+    expect(p).not.toContain("\"বেগম");
+    expect(buildScanPrompt([])).toBe(SCAN_PROMPT);
+  });
+});

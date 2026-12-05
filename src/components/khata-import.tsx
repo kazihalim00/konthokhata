@@ -18,7 +18,7 @@ let seq = 0;
 const newKey = () => `r${++seq}`;
 
 /** Shrinks a phone photo before upload: faster on slow networks, enough for reading handwriting. */
-async function downscale(file: Blob, max = 1600): Promise<Blob> {
+async function downscale(file: Blob, max = 2200): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -26,7 +26,7 @@ async function downscale(file: Blob, max = 1600): Promise<Blob> {
     canvas.width = Math.round(bmp.width * scale);
     canvas.height = Math.round(bmp.height * scale);
     canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    return await new Promise((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
+    return await new Promise((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.9));
   } catch {
     return file;
   }
@@ -138,9 +138,25 @@ export function KhataImport({ customers, aiReady }: { customers: { id: string; n
             e.target.value = "";
           }}
         />
-        <label htmlFor="khata-photo" className="btn-primary w-full cursor-pointer py-4 text-lg">
-          📷 {L("খাতার পাতার ছবি তুলুন / বেছে নিন", "Take or choose a photo of a page")}
-        </label>
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          id="khata-gallery"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) scan(f);
+            e.target.value = "";
+          }}
+        />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label htmlFor="khata-photo" className="btn-primary w-full cursor-pointer py-4 text-lg">
+            📷 {L("ছবি তুলুন", "Take a photo")}
+          </label>
+          <label htmlFor="khata-gallery" className="btn-outline w-full cursor-pointer py-4 text-lg">
+            🖼️ {L("গ্যালারি থেকে নিন", "Choose from gallery")}
+          </label>
+        </div>
         <button type="button" onClick={trySample} disabled={busy} className="btn-outline w-full">
           {L("নমুনা পাতা দিয়ে দেখুন", "Try with a sample page")}
         </button>
@@ -169,6 +185,7 @@ export function KhataImport({ customers, aiReady }: { customers: { id: string; n
             {rows.map((r, i) => {
               const best = r.name.trim() ? matchCustomers(r.name, customers, 1)[0] : undefined;
               const matched = best && best.score >= 0.88 ? best.customer : null;
+              const maybe = !matched && best && best.score >= 0.6 ? best.customer : null;
               return (
                 <li key={r.key} className="rounded-xl border border-line p-3">
                   <div className="flex gap-2">
@@ -186,6 +203,11 @@ export function KhataImport({ customers, aiReady }: { customers: { id: string; n
                     <span className={`rounded-full px-2 py-0.5 ${matched ? "bg-emerald-100 text-emerald-900" : "bg-sky-100 text-sky-900"}`}>
                       {matched ? L(`মিলেছে: ${matched.name}`, `Matches: ${matched.name}`) : L("নতুন কাস্টমার", "New customer")}
                     </span>
+                    {maybe && (
+                      <button type="button" onClick={() => update(r.key, { name: maybe.name })} className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-900">
+                        {L(`ইনি কি ${maybe.name}? চাপুন`, `Is this ${maybe.name}? Tap`)}
+                      </button>
+                    )}
                     {r.note && <span className="text-muted">· {r.note}</span>}
                   </div>
                 </li>

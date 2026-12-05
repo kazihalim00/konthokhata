@@ -1,5 +1,6 @@
 import { readSession } from "@/lib/session";
-import { normalizeScan, SCAN_PROMPT, SCAN_SCHEMA } from "@/lib/khata-scan";
+import { buildScanPrompt, normalizeScan, SCAN_SCHEMA } from "@/lib/khata-scan";
+import { listCustomerNames } from "@/lib/queries";
 
 // POST an image of a paper khata page; returns rows for the owner to review.
 const MODELS = (process.env.GEMINI_VISION_MODEL ?? "gemini-flash-latest,gemini-3.6-flash,gemini-3-flash-preview,gemini-2.5-flash").split(",").map((m) => m.trim());
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   if (file.size > MAX_BYTES) return Response.json({ ok: false, error: "too-large" }, { status: 413 });
   if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return Response.json({ ok: false, error: "bad-type" }, { status: 415 });
   const data = Buffer.from(await file.arrayBuffer()).toString("base64");
+  const prompt = buildScanPrompt((await listCustomerNames(session.shopId)).map((c) => c.name));
 
   let lastError = "";
   for (const model of MODELS) {
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         signal: AbortSignal.timeout(45_000),
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ inline_data: { mime_type: file.type, data } }, { text: SCAN_PROMPT }] }],
+          contents: [{ role: "user", parts: [{ inline_data: { mime_type: file.type, data } }, { text: prompt }] }],
           generationConfig: { responseMimeType: "application/json", responseSchema: SCAN_SCHEMA, temperature: 0 },
         }),
       });

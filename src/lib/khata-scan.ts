@@ -10,9 +10,23 @@ export interface ScanRow {
   note: string | null;
 }
 
+/** Adds the shop's known customers so the model can snap messy handwriting to real names. */
+export function buildScanPrompt(knownNames: string[]): string {
+  const names = knownNames.slice(0, 300).map((n) => n.replace(/[\n"]/g, " ").trim()).filter(Boolean);
+  if (!names.length) return SCAN_PROMPT;
+  return `${SCAN_PROMPT}
+
+This shop already has these customers (one per line). If a written name is the same person (same name, a nickname,
+a shortened form, a different spelling, or written in English letters), return the name EXACTLY as listed here:
+${names.join("\n")}`;
+}
+
 export const SCAN_PROMPT = `This is a photo of a page from a Bangladeshi shopkeeper's handwritten credit ledger (হালখাতা / বাকির খাতা).
 Transcribe every line that has a customer name and an amount.
-- name: the customer's name exactly as written (keep Bangla script; fix only obvious spelling).
+- name: the customer's name. The handwriting is usually Bangla (বাংলা) script, often hurried. Read each
+  letter carefully, including যুক্তাক্ষর (conjuncts), কার signs (া ি ী ু ূ ে ো) and ং ঁ ্. Return the name in Bangla
+  script, correctly spelled as a common Bangladeshi name (e.g. "করিম মিয়া", "রহিমা বেগম", "মোস্তফা"). Keep
+  honorifics such as ভাই, চাচা, আপা if written. Do not translate names into English.
 - amount: the money amount as a whole number of taka (Bangla digits ০-৯ allowed in the photo; return Western digits).
 - type: "payment" if the line says জমা, পরিশোধ, দিল, দিয়েছে, ফেরত or is in a "জমা" column; otherwise "credit" (বাকি / due / goods taken).
 - note: items or date written on that line, else empty.
