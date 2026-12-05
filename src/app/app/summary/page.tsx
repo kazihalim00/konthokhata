@@ -6,6 +6,7 @@ import { speakable } from "@/lib/summary";
 import { dhakaParts } from "@/lib/time";
 import { getPrefs } from "@/lib/i18n-server";
 import { SpeakButton } from "@/components/speak-button";
+import { PrintButton } from "@/components/print-button";
 import { StatCard, Money } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +41,10 @@ export default async function SummaryPage({ searchParams }: PageProps<"/app/summ
       <section className="card p-5" aria-labelledby="sum-title">
         <div className="flex items-center justify-between gap-2">
           <h2 id="sum-title" className="text-lg font-bold">{L("📋 মাসের সারাংশ", "📋 Month summary")}</h2>
-          <SpeakButton text={speakable([...s.lines, ...s.tips])} />
+          <div className="flex gap-2">
+            <SpeakButton text={speakable([...s.lines, ...s.tips])} />
+            <PrintButton />
+          </div>
         </div>
         <div className="mt-3 space-y-2 text-lg leading-relaxed">
           {s.lines.map((l) => (

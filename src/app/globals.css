@@ -222,3 +222,37 @@ h1 {
 [data-theme="dark"] [aria-current="page"] { color: #fda4af; }
 [data-theme="dark"] .bg-credit.text-white,
 [data-theme="dark"] .bg-payment.text-white { color: #120d0c; }
+
+/* Print / Save as PDF: just the ledger, no menus or buttons */
+@media print {
+  aside,
+  header,
+  nav,
+  button,
+  form,
+  dialog,
+  .print-hide {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+  .lg\:grid {
+    display: block !important;
+  }
+  .lg\:grid > * + * {
+    margin-top: 1rem;
+  }
+  a {
+    text-decoration: none !important;
+  }
+}

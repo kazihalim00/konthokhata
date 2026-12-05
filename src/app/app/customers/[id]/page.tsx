@@ -9,11 +9,13 @@ import { AddEntryForm } from "@/components/add-entry-form";
 import { ReminderActions } from "@/components/reminder-actions";
 import { InstallmentPlanner } from "@/components/installment-planner";
 import { DeleteTxnButton } from "@/components/delete-txn-button";
+import { PrintButton } from "@/components/print-button";
 import { CustomerForm } from "@/components/customer-form";
 import { deleteCustomer } from "@/app/actions/ledger";
 import { relativeDaysBn } from "@/lib/bangla";
 import { getPrefs } from "@/lib/i18n-server";
-import { daysSince, formatDateTimeBn } from "@/lib/time";
+import { describePattern, isGoodDay, nextGoodDay } from "@/lib/payday";
+import { daysSince, formatDateTimeBn, formatShortDateBn } from "@/lib/time";
 import { buildReminderText } from "@/lib/reminder";
 
 export async function generateMetadata({ params }: PageProps<"/app/customers/[id]">): Promise<Metadata> {
@@ -29,7 +31,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const d = await getCustomerDetail(shop.id, id);
   if (!d) notFound();
-  const { customer, txns, balance, risk, lastReminder } = d;
+  const { customer, txns, balance, risk, payPattern, lastReminder } = d;
   const { L, n: toBanglaDigits, taka: formatTaka, lang } = await getPrefs();
   const origin = await getOrigin();
   const statementUrl = `${origin}/k/${customer.shareToken}`;
@@ -41,7 +43,13 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
 
   return (
     <div className="space-y-5">
-      <Link href="/app/customers" className="text-sm text-muted underline">{L("← সব কাস্টমার", "← All customers")}</Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link href="/app/customers" className="text-sm text-muted underline print-hide">{L("← সব কাস্টমার", "← All customers")}</Link>
+        <PrintButton />
+      </div>
+      <p className="hidden text-sm print:block">
+        {shop.name} · {L("হিসাবের কপি", "Statement")} · {formatDateTimeBn(new Date(), lang)}
+      </p>
 
       <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-5">
@@ -62,11 +70,24 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
         </div>
       </section>
 
-      <AddEntryForm customerId={customer.id} />
+      <div className="print-hide">
+        <AddEntryForm customerId={customer.id} />
+      </div>
 
       {balance > 0 && (
-        <section className="card p-5" aria-labelledby="remind">
+        <section className="card p-5 print-hide" aria-labelledby="remind">
           <h2 id="remind" className="text-lg font-bold">{L("💬 তাগাদা পাঠান", "💬 Send a reminder")}</h2>
+          {payPattern && (
+            <p className={`mt-2 rounded-lg p-3 ${isGoodDay(payPattern, new Date()) ? "bg-emerald-50 text-emerald-900" : "bg-sky-50 text-sky-900"}`}>
+              <span aria-hidden>📅 </span>
+              {describePattern(payPattern, lang, toBanglaDigits)}{L("।", ".")}{" "}
+              <strong>
+                {isGoodDay(payPattern, new Date())
+                  ? L("আজই চাওয়ার ভালো দিন।", "Today is a good day to ask.")
+                  : L(`চাওয়ার ভালো দিন: ${formatShortDateBn(nextGoodDay(payPattern, new Date()), lang)}`, `Best day to ask: ${formatShortDateBn(nextGoodDay(payPattern, new Date()), lang)}`)}
+              </strong>
+            </p>
+          )}
           <ReminderActions
             customerId={customer.id}
             phone={customer.phone}
@@ -79,6 +100,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
       )}
 
       {balance >= 200 && (
+        <div className="print-hide">
         <InstallmentPlanner
           customerId={customer.id}
           customerName={customer.name}
@@ -89,6 +111,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
           startIso={new Date().toISOString().slice(0, 10) + "T06:00:00.000Z"}
           suggested={risk.level === "risky" || risk.level === "watch"}
         />
+        </div>
       )}
 
       </div>
@@ -150,7 +173,7 @@ export default async function CustomerPage({ params }: PageProps<"/app/customers
       </div>
       </div>
 
-      <details className="card p-5">
+      <details className="card p-5 print-hide">
         <summary className="cursor-pointer font-semibold">{L("✏️ কাস্টমারের তথ্য বদলান", "✏️ Edit customer")}</summary>
         <div className="mt-4">
           <CustomerForm customer={customer} />

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getStatementByToken } from "@/lib/queries";
 import { getPrefs } from "@/lib/i18n-server";
 import { LangToggle } from "@/components/prefs";
+import { PrintButton } from "@/components/print-button";
 import { formatDateTimeBn } from "@/lib/time";
 import { Logo } from "@/components/ui";
 
@@ -22,7 +23,10 @@ export default async function StatementPage({ params }: PageProps<"/k/[token]">)
     <main id="main" className="mx-auto max-w-lg space-y-4 px-4 py-6">
       <div className="flex items-center justify-between">
         <Logo className="text-brand" />
-        <LangToggle />
+        <div className="flex gap-2 print-hide">
+          <PrintButton />
+          <LangToggle />
+        </div>
       </div>
       <section className="card p-5 text-center">
         <p className="text-muted">{s.shopName}</p>

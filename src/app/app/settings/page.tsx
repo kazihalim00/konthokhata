@@ -30,6 +30,14 @@ export default async function SettingsPage() {
         <SettingsForm shop={{ name: shop.name, ownerName: shop.ownerName, bkashNumber: shop.bkashNumber }} />
       </div>
       <VoiceSettings />
+      <section className="card space-y-3 p-5" aria-labelledby="backup">
+        <h2 id="backup" className="text-lg font-bold">{L("📥 খাতার ব্যাকআপ (Excel)", "📥 Ledger backup (Excel)")}</h2>
+        <p className="text-muted">{L("পুরো হিসাব নিজের ফোন বা কম্পিউটারে রেখে দিন। ফাইলটা Excel বা Google Sheets-এ খোলে।", "Keep a copy of your whole ledger. The file opens in Excel or Google Sheets.")}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <a href="/api/export?type=transactions" className="btn-outline" download>{L("সব লেনদেন নামান", "Download all transactions")}</a>
+          <a href="/api/export?type=customers" className="btn-outline" download>{L("কাস্টমারের তালিকা নামান", "Download customer list")}</a>
+        </div>
+      </section>
       <div className="card space-y-2 p-5">
         <h2 className="text-lg font-bold">{L("📱 মোবাইলে অ্যাপ হিসেবে রাখুন", "📱 Install on your phone")}</h2>
         <p className="text-muted">{L("Chrome-এর মেনু (⋮) থেকে “Add to Home screen” চাপুন। তারপর অ্যাপের মতো এক চাপে খুলবে, দুর্বল নেটেও।", "In Chrome's menu (⋮) tap “Add to Home screen”. It then opens like an app in one tap, even on a weak network.")}</p>

@@ -5,6 +5,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { assessRisk, computeBalance, type RiskResult } from "./risk";
 import { buildMonthlySummary } from "./summary";
+import { findPayPattern, isGoodDay, type PayPattern } from "./payday";
 import { dhakaParts, sameDhakaDay, sameDhakaMonth } from "./time";
 
 export interface CustomerRow {
@@ -17,6 +18,7 @@ export interface CustomerRow {
   lastActivity: Date | null;
   txnCount: number;
   risk: RiskResult;
+  payPattern: PayPattern | null;
 }
 
 async function loadShopData(shopId: string) {
@@ -48,6 +50,7 @@ export async function getCustomerRows(shopId: string): Promise<CustomerRow[]> {
       lastActivity: list.at(-1)?.createdAt ?? null,
       txnCount: list.length,
       risk: assessRisk(list, new Date(), lang),
+      payPattern: findPayPattern(list.filter((t) => t.type === "payment").map((t) => t.createdAt)),
     };
   });
 }
@@ -97,6 +100,10 @@ export async function getDashboard(shopId: string) {
     followUps,
     recent,
     trend: buildDailyTrend(monthTxns, now, 14),
+    goodDayToAsk: rows
+      .filter((r) => r.balance > 0 && r.payPattern && isGoodDay(r.payPattern, now))
+      .sort((a, b) => b.balance - a.balance)
+      .slice(0, 5),
   };
 }
 
@@ -118,7 +125,14 @@ export async function getCustomerDetail(shopId: string, customerId: string) {
     .where(eq(schema.reminders.customerId, customerId))
     .orderBy(desc(schema.reminders.createdAt))
     .limit(1);
-  return { customer, txns, balance: computeBalance(txns), risk: assessRisk(txns, new Date(), (await getPrefs()).lang), lastReminder: lastReminder[0] ?? null };
+  return {
+    customer,
+    txns,
+    balance: computeBalance(txns),
+    risk: assessRisk(txns, new Date(), (await getPrefs()).lang),
+    payPattern: findPayPattern(txns.filter((t) => t.type === "payment").map((t) => t.createdAt)),
+    lastReminder: lastReminder[0] ?? null,
+  };
 }
 
 export async function getMonthlySummary(shopId: string, year: number, month: number) {

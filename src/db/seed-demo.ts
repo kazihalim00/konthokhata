@@ -20,16 +20,17 @@ function rng(seed: number) {
 }
 
 // profile: how the customer behaves
-const PEOPLE: { name: string; phone: string; note?: string; profile: "good" | "slow" | "bad" | "new" | "cleared" }[] = [
+// payOn: pays in a recognisable rhythm, so the "best day to ask" hint has something to find.
+const PEOPLE: { name: string; phone: string; note?: string; profile: "good" | "slow" | "bad" | "new" | "cleared"; payOn?: "monthStart" | "haatDay" }[] = [
   { name: "করিম মিয়া", phone: "01711000001", note: "পাশের গলি, রিকশা গ্যারেজ", profile: "good" },
-  { name: "রহিমা বেগম", phone: "01811000002", profile: "good" },
+  { name: "রহিমা বেগম", phone: "01811000002", note: "মাসের শুরুতে বেতন পান", profile: "good", payOn: "monthStart" },
   { name: "জামাল উদ্দিন", phone: "01911000003", note: "মাসের ১০ তারিখে বেতন পান", profile: "slow" },
   { name: "সুমন আহমেদ", phone: "01611000004", profile: "bad" },
   { name: "নাসরিন আক্তার", phone: "01511000005", profile: "good" },
   { name: "হাসান আলী", phone: "01311000006", note: "চায়ের দোকান", profile: "slow" },
   { name: "শফিক ভাই", phone: "01711000007", profile: "bad" },
   { name: "মিনা রানী", phone: "01811000008", profile: "cleared" },
-  { name: "বাবুল হোসেন", phone: "01911000009", profile: "good" },
+  { name: "বাবুল হোসেন", phone: "01911000009", note: "হাটের দিনে টাকা দেন", profile: "good", payOn: "haatDay" },
   { name: "রুবিনা ইয়াসমিন", phone: "01711000010", profile: "slow" },
   { name: "আনোয়ার চাচা", phone: "01611000011", profile: "good" },
   { name: "তানভীর", phone: "01511000012", profile: "new" },
@@ -64,6 +65,17 @@ export async function seedDemo(db: DB) {
     return new Date(Math.min(t, now - 5 * 60_000));
   };
   const txRows: (typeof schema.transactions.$inferInsert)[] = [];
+  // The demo resets every night, so the "haat day" is today's weekday: the
+  // dashboard then always has someone it is a good day to ask.
+  const dhakaDate = (daysAgo: number) => new Date(todayStartDhaka - daysAgo * DAY + OFFSET);
+  const todayWeekday = dhakaDate(0).getUTCDay();
+  const snap = (daysAgo: number, payOn: "monthStart" | "haatDay") => {
+    for (let d = Math.floor(daysAgo); d > 0; d--) {
+      const date = dhakaDate(d);
+      if (payOn === "monthStart" ? date.getUTCDate() <= 6 : date.getUTCDay() === todayWeekday) return d;
+    }
+    return 0;
+  };
 
   for (const [idx, p] of PEOPLE.entries()) {
     const startDaysAgo = p.profile === "new" ? 2 : 100 + Math.floor(rand() * 20);
@@ -91,7 +103,7 @@ export async function seedDemo(db: DB) {
       const payChance = { good: 0.75, slow: 0.4, bad: day > 80 ? 0.25 : 0, new: 0, cleared: 0.8 }[p.profile];
       if (rand() < payChance && open > 0) {
         const delay = p.profile === "good" ? 3 + Math.floor(rand() * 5) : 10 + Math.floor(rand() * 15);
-        const payDay = day - delay;
+        const payDay = p.payOn ? snap(day - delay, p.payOn) : day - delay;
         if (payDay <= 0.3) {
           day -= (p.profile === "good" ? 6 : p.profile === "slow" ? 9 : 12) + Math.floor(rand() * 6);
           continue;

@@ -9,6 +9,7 @@ import { VoiceEntryCard } from "@/components/voice-entry-card";
 import { SpeakButton } from "@/components/speak-button";
 import { DemoTour } from "@/components/demo-tour";
 import { QuickActions } from "@/components/quick-entry";
+import { describePattern } from "@/lib/payday";
 import { getPrefs } from "@/lib/i18n-server";
 import { speakable } from "@/lib/summary";
 
@@ -84,6 +85,27 @@ export default async function Dashboard({ searchParams }: PageProps<"/app">) {
       <TrendChart days={d.trend} />
       </div>
       <div className="space-y-6">
+
+      {d.goodDayToAsk.length > 0 && (
+        <section aria-labelledby="goodday" className="card border-2 border-emerald-200 p-5">
+          <h2 id="goodday" className="text-xl font-bold">{L("📅 আজ এঁদের কাছে চাওয়ার ভালো দিন", "📅 Good day to ask these customers")}</h2>
+          <p className="mt-1 text-sm text-muted">{L("আগের জমার হিসাব দেখে বলা: এই সময়েই সাধারণত টাকা দেন।", "Based on their past payments: this is when they usually pay.")}</p>
+          <ul className="mt-3 divide-y divide-line">
+            {d.goodDayToAsk.map((c) => (
+              <li key={c.id}>
+                <Link href={`/app/customers/${c.id}`} className="flex items-center gap-3 py-3 hover:bg-stone-50">
+                  <Avatar name={c.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{c.name}</p>
+                    <p className="text-sm text-muted">{describePattern(c.payPattern!, lang, n)}</p>
+                  </div>
+                  <Money amount={c.balance} tone="credit" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="followups">
         <div className="mb-2 flex items-end justify-between">
