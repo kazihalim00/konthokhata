@@ -1,5 +1,7 @@
 # বাকিবন্ধু (BakiBondhu)
 
+[![CI](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml/badge.svg)](https://github.com/kazihalim00/bolokhata/actions/workflows/ci.yml)
+
 **মুখে বলুন, খাতায় লিখুন।** A voice-first digital *halkhata* (due ledger) for Bangladesh's small shops.
 
 > TechArenaX Vibe Coding Challenge S01 · Theme 3: **Power Everyday Business**
@@ -7,17 +9,23 @@
 
 | | |
 |---|---|
-| 🌐 Live app | _added at deploy_ |
+| 🌐 Live app | **https://bakibondhu.vercel.app** |
 | 🔑 Demo login | `01700000000` / `demo1234`, or press **"ডেমো দেখুন"** on the home page (no typing needed) |
 | 🎬 Demo video | _added at submission_ |
 
 ---
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="200" alt="Dashboard">
-  <img src="docs/screenshots/voice.png" width="200" alt="Voice entry confirmation">
-  <img src="docs/screenshots/risk.png" width="200" alt="Reminder and risk score">
-  <img src="docs/screenshots/summary.png" width="200" alt="Monthly summary">
+  <img src="docs/screenshots/dashboard.png" width="200" alt="Home: big credit/payment buttons and totals">
+  <img src="docs/screenshots/voice.png" width="200" alt="Voice entry: two entries from one Bangla sentence">
+  <img src="docs/screenshots/risk.png" width="200" alt="Customer page: best day to ask and WhatsApp reminder">
+  <img src="docs/screenshots/summary.png" width="200" alt="Monthly summary that reads aloud">
+</p>
+<p align="center">
+  <img src="docs/screenshots/quick-entry-en.png" width="200" alt="Quick entry in English with the Ocean theme; 'karim' matches করিম মিয়া">
+  <img src="docs/screenshots/installment.png" width="200" alt="Installment plan">
+  <img src="docs/screenshots/help.png" width="200" alt="Help page that reads answers aloud">
+  <img src="docs/screenshots/dark.png" width="200" alt="Night theme">
 </p>
 
 ## The problem
@@ -41,6 +49,8 @@ Then it helps the shop **get the money back**:
 | 🔗 Customer statement link | Each customer gets a private link (`/k/…`) to see their own ledger on their phone. Fewer disputes, more trust. |
 | 🔊 Monthly summary that reads aloud | "মাসের হিসাব" in Bangla: credit given, collected, collection rate, comparison with the same days of last month, top debtor, tips. The **শুনুন** button reads it out (text-to-speech), useful for low-literacy users. |
 | 🗣️ Natural Bangla voice | Spoken confirmations, a daily "আজকের হিসাব শুনুন" briefing and the monthly summary use natural AI voices when configured: **Google Gemini TTS** (free API key) and/or **Azure Neural TTS** (Bangladeshi bn-BD Nabanita / Pradeep), otherwise the device's Bangla voices. Users pick a voice, preview it and set the speed. |
+| 📅 Best day to ask | Learns each customer's payment rhythm from their own history (e.g. "usually pays between the 1st and 7th" or "usually pays on Saturday, haat day") and shows **who it is a good day to ask today** on the dashboard, plus the next good date on the customer page. Pure statistics, explained in plain Bangla. |
+| 🖨️ Print / PDF & backup | Customer statements and the monthly report print cleanly or save as PDF; the whole ledger downloads as a CSV that opens in Excel / Google Sheets (Bangla-safe UTF-8, formula-injection safe). |
 | 🗓️ Installment plan | For stuck dues: split the balance into 2–6 installments (weekly, every 15 days or monthly), rounded to ৳10 and always summing exactly, then send the schedule on WhatsApp in one tap. |
 | 📋 Dashboard | Total receivable, today's and this month's credit vs collection, a **14-day credit vs collection chart** (with a screen-reader table), and a "who to follow up today" list sorted by risk. |
 | 📶 Works offline | Installable PWA. Voice entries made without internet are kept on the phone and **synced automatically** when the network returns (idempotent, so nothing is written twice). |
@@ -63,7 +73,7 @@ Then it helps the shop **get the money back**:
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
 - Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via `/api/tts` using Gemini TTS (`GEMINI_API_KEY`) or Azure Neural TTS (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), with automatic fallback to the device's Bangla voice; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
-- Tests: **Vitest** unit tests (parser, numbers, risk score, summary, phone, reminders) + automated axe-core accessibility audit (0 WCAG A/AA violations on all pages)
+- Tests: **74 Vitest** unit tests (Bangla parser and number words, English↔Bangla name matching, risk score, pay-day patterns, summary, installments, phone, reminders) run on every push by **GitHub Actions** (lint + type check + tests), plus an automated axe-core accessibility audit (0 WCAG A/AA violations on all pages, every theme, both languages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
 ## Architecture
