@@ -1,5 +1,5 @@
 // KonthoKhata service worker: app-shell caching so the app opens on weak/no network.
-const CACHE = "konthokhata-v2";
+const CACHE = "konthokhata-v3";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
 

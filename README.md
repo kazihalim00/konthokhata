@@ -77,7 +77,7 @@ Then it helps the shop **get the money back**:
 - **PostgreSQL** with **Drizzle ORM** (migrations in `drizzle/`)
 - Auth: phone + password (bcrypt), signed HTTP-only session cookie (`jose`)
 - Voice: browser **Web Speech API** (`bn-BD`) for speech-to-text; text-to-speech via `/api/tts` using Gemini TTS (`GEMINI_API_KEY`) or Azure Neural TTS (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), with automatic fallback to the device's Bangla voice; understanding the sentence is our own rule-based Bangla NLP on our server, so it needs **no paid AI API** and ledger data is never sent to an AI provider (the browser's built-in speech service turns audio into text)
-- Tests: **86 Vitest** unit tests (secret encryption, khata photo parsing, auto-reminder scheduling, Bangla parser and number words, English↔Bangla name matching, risk score, pay-day patterns, summary, installments, phone, reminders) run on every push by **GitHub Actions** (lint + type check + tests), plus an automated axe-core accessibility audit (0 WCAG A/AA violations on all pages, every theme, both languages)
+- Tests: **87 Vitest** unit tests (secret encryption, khata photo parsing, auto-reminder scheduling, Bangla parser and number words, English↔Bangla name matching, risk score, pay-day patterns, summary, installments, phone, reminders) run on every push by **GitHub Actions** (lint + type check + tests), plus an automated axe-core accessibility audit (0 WCAG A/AA violations on all pages, every theme, both languages)
 - Hosting: Vercel + managed Postgres; nightly Vercel Cron resets the demo shop
 
 ## Architecture

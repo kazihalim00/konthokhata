@@ -181,7 +181,7 @@ export default async function Home() {
         </section>
       </main>
       <footer className="border-t border-line py-8 text-center text-sm text-muted">
-        <Logo className="justify-center text-brand" />
+        <Image src="/logo-full.webp" alt={L("কণ্ঠখাতা লোগো", "KonthoKhata logo")} width={180} height={180} className="mx-auto" />
         <p className="mt-2">{L("কণ্ঠখাতা: ছোট ব্যবসার বড় সহায়ক", "KonthoKhata: a big helper for small businesses")}</p>
       </footer>
     </div>

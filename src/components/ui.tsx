@@ -56,14 +56,8 @@ export function Logo({ className = "" }: { className?: string }) {
   const { L } = useI18n();
   return (
     <span className={`inline-flex items-center gap-2 font-bold ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect x="3" y="4" width="22" height="25" rx="3" fill="var(--brand)" />
-        <rect x="7" y="9" width="12" height="2" rx="1" fill="#fde68a" />
-        <rect x="7" y="14" width="9" height="2" rx="1" fill="#fde68a" />
-        <circle cx="24" cy="21" r="7" fill="var(--surface)" stroke="var(--brand)" strokeWidth="2" />
-        <rect x="22" y="16.5" width="4" height="6.5" rx="2" fill="var(--brand)" />
-        <path d="M20.5 21.5a3.5 3.5 0 0 0 7 0" stroke="var(--brand)" strokeWidth="1.5" fill="none" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-badge.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
       <span className="text-xl">{L("কণ্ঠখাতা", "KonthoKhata")}</span>
     </span>
   );
