@@ -79,12 +79,24 @@ export function sendSms(phone: string, text: string): Promise<SendResult> {
 // ---------- SMS from the owner's own Android phone ----------
 // "SMS Gateway for Android" (open source, sms-gate.app). The app shows a username
 // and password; the server asks the phone to send, and the phone uses its own SIM.
+// Two apps are supported:
+//   "Traccar SMS Gateway" (on Google Play): one token, cloud URL www.traccar.org/sms
+//   "SMS Gateway for Android" (sms-gate.app, APK): username + password
 export interface PhoneGateway {
-  user: string;
-  pass: string;
+  user: string; // "traccar" for the Traccar app
+  pass: string; // password, or the Traccar token
 }
 
+export const TRACCAR_USER = "traccar";
+
 export function sendPhoneSms(gw: PhoneGateway, phone: string, text: string): Promise<SendResult> {
+  if (gw.user === TRACCAR_USER) {
+    return call(env("TRACCAR_SMS_URL") ?? "https://www.traccar.org/sms/", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: gw.pass },
+      body: JSON.stringify({ to: `+${toWhatsAppNumber(phone)}`, message: text }),
+    });
+  }
   const url = env("ANDROID_SMS_URL") ?? "https://api.sms-gate.app/3rdparty/v1/messages";
   return call(url, {
     method: "POST",

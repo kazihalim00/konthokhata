@@ -69,7 +69,7 @@ export async function saveSmsGateway(user: string, pass: string): Promise<{ ok: 
   const shop = await requireShop();
   if (shop.isDemo) return { ok: false, error: "demo" };
   const u = user.trim().slice(0, 100);
-  const p = pass.trim().slice(0, 200);
+  const p = pass.trim().slice(0, 1000);
   if (!u || !p) return { ok: false, error: "empty" };
   await db.update(schema.shops).set({ smsGatewayUser: u, smsGatewayPassEnc: seal(p) }).where(eq(schema.shops.id, shop.id));
   revalidatePath("/app/settings");
