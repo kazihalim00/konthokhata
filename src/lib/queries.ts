@@ -223,3 +223,26 @@ export async function getStatementByToken(token: string) {
 export async function listCustomerNames(shopId: string) {
   return db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).where(eq(schema.customers.shopId, shopId));
 }
+
+/** Everything a spoken question about the ledger can need ("করিমের কত বাকি?"). */
+export async function getAskData(shopId: string, now = new Date()) {
+  const rows = await getCustomerRows(shopId);
+  const txns = await db
+    .select({ type: schema.transactions.type, amount: schema.transactions.amount, createdAt: schema.transactions.createdAt })
+    .from(schema.transactions)
+    .where(eq(schema.transactions.shopId, shopId));
+  const sum = (list: typeof txns) => ({
+    collected: list.filter((t) => t.type === "payment").reduce((s, t) => s + t.amount, 0),
+    credit: list.filter((t) => t.type === "credit").reduce((s, t) => s + t.amount, 0),
+  });
+  const { year, month } = dhakaParts(now);
+  const yesterday = new Date(now.getTime() - 86_400_000);
+  return {
+    customers: rows.map((r) => ({ id: r.id, name: r.name, balance: r.balance, lastPaymentAt: r.lastPaymentAt })),
+    totalDue: rows.reduce((s, r) => s + Math.max(0, r.balance), 0),
+    customersWithDue: rows.filter((r) => r.balance > 0).length,
+    today: sum(txns.filter((t) => sameDhakaDay(t.createdAt, now))),
+    yesterday: sum(txns.filter((t) => sameDhakaDay(t.createdAt, yesterday))),
+    month: sum(txns.filter((t) => sameDhakaMonth(t.createdAt, year, month))),
+  };
+}

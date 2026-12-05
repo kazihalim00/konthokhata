@@ -37,6 +37,14 @@ export default async function HelpPage() {
       a: L("হোমে সবুজ “জমা পেলাম” চাপুন, অথবা বলুন: “রহিমা আপা ১০০০ টাকা জমা দিল”। বাকি থেকে টাকাটা নিজে থেকেই কমে যাবে।", "Tap the green “Got payment” on Home, or say: “রহিমা আপা ১০০০ টাকা জমা দিল”. It is taken off their due automatically."),
     },
     {
+      icon: "❓",
+      q: L("কার কত বাকি, মুখে জিজ্ঞেস করা যায়?", "Can I just ask who owes what?"),
+      a: L(
+        "হ্যাঁ। 🎙️ চেপে প্রশ্ন করুন: “করিমের কত বাকি?”, “আজ কত আদায় হলো?”, “সবচেয়ে বেশি বাকি কার?” বা “মোট বাকি কত?”। অ্যাপ খাতা দেখে মুখে উত্তর দেবে।",
+        "Yes. Tap 🎙️ and ask: “How much does Karim owe?”, “How much did I collect today?”, “Who owes the most?” or “What is the total due?”. The app checks the ledger and answers out loud.",
+      ),
+    },
+    {
       icon: "↩",
       q: L("ভুল লিখে ফেললে কী করব?", "I made a mistake. What now?"),
       a: L("লেখার সাথে সাথেই “ভুল হয়েছে? মুছে দিন” চাপুন। পরে খেয়াল হলে কাস্টমারের পাতায় গিয়ে ওই লেনদেনের পাশের ✕ চাপুন, তারপর “মুছুন”।", "Right after saving, tap “Mistake? Undo”. If you notice later, open the customer's page and tap ✕ next to that entry, then “Delete”."),

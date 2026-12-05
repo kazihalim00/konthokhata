@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { commitVoiceEntry, undoEntries } from "@/app/actions/ledger";
+import { askLedger } from "@/app/actions/ask";
+import { ASK_EXAMPLES_BN, ASK_EXAMPLES_EN, detectQuestion } from "@/lib/ask";
 import { removeQueued } from "@/lib/offline-queue";
 import { matchCustomers, parseEntries, type ParsedEntry } from "@/lib/parser";
 import { enqueue, newClientRef } from "@/lib/offline-queue";
@@ -20,7 +22,7 @@ interface Draft {
 import { useI18n } from "./prefs";
 import { getRecognition, speak, type SpeechRecognitionLike } from "./speech";
 
-type Phase = "idle" | "listening" | "confirm" | "saved";
+type Phase = "idle" | "listening" | "confirm" | "saved" | "answer";
 
 const noopSubscribe = () => () => {};
 
@@ -37,10 +39,11 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   const supported = blocked ? false : browserSupports;
   const [saved, setSaved] = useState<{ customerId: string | null; text: string; refs: string[]; offline: boolean } | null>(null);
   const [undone, setUndone] = useState(false);
+  const [answer, setAnswer] = useState<{ text: string; customerId?: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const customers = useCustomers();
-  const { L, m, n: toBanglaDigits, taka: formatTaka } = useI18n();
+  const { L, m, n: toBanglaDigits, taka: formatTaka, lang } = useI18n();
 
   useEffect(() => () => recRef.current?.abort(), []);
 
@@ -87,6 +90,8 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
   function analyse(text: string) {
     setError(null);
     setTranscript(text);
+    // A question ("করিমের কত বাকি?") is answered aloud instead of becoming an entry.
+    if (detectQuestion(text)) return ask(text);
     // Parsing runs in the browser: instant, and works offline.
     const next = parseEntries(text.slice(0, 400)).map((parsed): Draft => {
       const matches = parsed.name ? matchCustomers(parsed.name, customers, 4).map((m) => ({ id: m.customer.id, name: m.customer.name, score: m.score })) : [];
@@ -103,6 +108,29 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     });
     setDrafts(next);
     setPhase("confirm");
+  }
+
+  function ask(text: string) {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setPhase("idle");
+      return setError(L("প্রশ্নের উত্তর পেতে ইন্টারনেট লাগবে।", "You need internet to get an answer."));
+    }
+    setAnswer(null);
+    setPhase("answer");
+    startTransition(async () => {
+      try {
+        const res = await askLedger(text);
+        if (!res.ok) {
+          setPhase("idle");
+          return setError(res.error);
+        }
+        setAnswer({ text: res.text, customerId: res.customerId });
+        void speak(res.text);
+      } catch {
+        setPhase("idle");
+        setError(L("উত্তর আনতে সমস্যা হলো, আবার চেষ্টা করুন।", "Couldn't get the answer, please try again."));
+      }
+    });
   }
 
   function updateDraft(i: number, patch: Partial<Draft>) {
@@ -166,6 +194,7 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
     setTyped("");
     setDrafts([]);
     setSaved(null);
+    setAnswer(null);
     setError(null);
   }
 
@@ -212,8 +241,43 @@ export function VoiceEntry({ onClose, autoStart = false }: { onClose?: () => voi
                 </button>
               ))}
             </div>
+            <p className="mb-2 mt-4 text-sm text-muted">{L("প্রশ্নও করতে পারেন:", "You can also ask:")}</p>
+            <div className="flex flex-wrap gap-2">
+              {(lang === "bn" ? ASK_EXAMPLES_BN : ASK_EXAMPLES_EN).map((ex) => (
+                <button key={ex} type="button" onClick={() => analyse(ex)} className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm text-sky-900 hover:bg-sky-100">
+                  ❓ {ex}
+                </button>
+              ))}
+            </div>
           </div>
         </>
+      )}
+
+      {phase === "answer" && (
+        <div className="space-y-4 py-2" role="status" aria-live="polite">
+          <p className="rounded-xl bg-stone-100 px-4 py-2">
+            <span className="text-sm text-muted">{L("আপনার প্রশ্ন: ", "You asked: ")}</span>&ldquo;{transcript}&rdquo;
+          </p>
+          {answer ? (
+            <div className="rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+              <p className="text-sm font-semibold text-sky-800">💬 {L("উত্তর", "Answer")}</p>
+              <p className="mt-1 text-xl font-semibold leading-relaxed">{answer.text}</p>
+              <button type="button" onClick={() => void speak(answer.text)} className="mt-3 rounded-lg px-2 py-1 text-sky-800 underline underline-offset-4">
+                🔊 {L("আবার শুনুন", "Hear again")}
+              </button>
+            </div>
+          ) : (
+            <p className="py-6 text-center text-lg">{L("খাতা দেখে বলছি...", "Checking the ledger...")}</p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={reset} className="btn-primary">{L("🎙️ আরেকটা বলুন", "🎙️ Say another")}</button>
+            {answer?.customerId ? (
+              <Link href={`/app/customers/${answer.customerId}`} onClick={onClose} className="btn-outline">{L("হিসাব দেখুন", "View ledger")}</Link>
+            ) : (
+              <button type="button" onClick={onClose ?? reset} className="btn-outline">{L("ঠিক আছে", "Done")}</button>
+            )}
+          </div>
+        </div>
       )}
 
       {phase === "confirm" && drafts.length > 0 && (
