@@ -51,9 +51,10 @@ export function buildSsml(text: string, voice: string, rate = 1) {
 
 /** Style prompt for Gemini TTS: natural Bangladeshi Bangla, pace from rate. */
 export function geminiPrompt(text: string, rate = 1) {
-  const pace = rate <= 0.85 ? "slowly and clearly" : rate >= 1.15 ? "a little quickly" : "at a natural pace";
-  const language = /[\u0980-\u09FF]/.test(text) ? "natural Bangladeshi Bangla" : "clear, friendly English with a light South Asian accent";
-  return `Read the following in ${language}, in a warm, friendly shopkeeper's-assistant tone, ${pace}:\n${text}`;
+  // Kept short, in Google's "Say <style>: <text>" form. A long instruction line was sometimes read out loud.
+  const pace = rate <= 0.85 ? "slowly" : rate >= 1.15 ? "a little quickly" : "naturally";
+  const style = /[\u0980-\u09FF]/.test(text) ? "in warm Bangladeshi Bangla" : "in a warm, friendly voice";
+  return `Say ${pace} ${style}: ${text}`;
 }
 
 /** Wrap raw 16-bit mono PCM in a WAV header so browsers can play it. */
